@@ -1330,6 +1330,30 @@ teks baru"></textarea>
   </div>
 </div>
 
+<!-- ============ COPY MODAL ============ -->
+<div class="find-modal" id="copyModal" hidden>
+  <button class="find-modal-backdrop" id="copyModalBackdrop" type="button" aria-label="Tutup"></button>
+  <div class="find-modal-box" role="dialog" aria-label="Pilih tipe copy">
+    <div class="find-modal-header">
+      <span class="find-modal-title" id="copyModalTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+          <path d="M5 15V5a2 2 0 0 1 2-2h10"></path>
+        </svg>
+        Pilih tipe copy
+      </span>
+      <button class="find-modal-close" id="copyModalClose" type="button" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="browser-list" id="copyModalList" style="max-height:55vh"></div>
+    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code><-----(nama)-----></code></div>
+  </div>
+</div>
+
 <!-- ============ PROMPT EDITOR MODAL ============ -->
 <div class="find-modal" id="promptEditorModal" hidden>
   <button class="find-modal-backdrop" id="promptEditorBackdrop" type="button" aria-label="Tutup"></button>
@@ -1926,7 +1950,7 @@ var lastRenderedCode = null;
   /* ============ CLIPBOARD ============ */
   function copyToClipboard(text, successMsg) {
     if (!text) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
+    if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(function() {
         showToast(successMsg || 'Tersalin', 'success');
         log(successMsg || 'Tersalin', 'success');
@@ -1941,12 +1965,9 @@ var lastRenderedCode = null;
       var ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
-      ta.style.left = '0';
-      ta.style.opacity = '0';
-      ta.style.pointerEvents = 'none';
+      ta.style.left = '-9999px';
       ta.style.top = '0';
       ta.setAttribute('readonly', '');
-      ta.focus();
       document.body.appendChild(ta);
       ta.select();
       ta.setSelectionRange(0, text.length);
@@ -4160,11 +4181,235 @@ if (tab === 'tools') {
     }
   });
 
-  $('copyAllBtn').addEventListener('click', function() {
+  function extractBlocks(code, tag) {
+    var re = new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)<\\/' + tag + '>', 'gi');
+    var parts = [];
+    var m;
+    while ((m = re.exec(code)) !== null) {
+      parts.push({ start: m.index, end: m.index + m[0].length, inner: m[1], full: m[0] });
+    }
+    return parts;
+  }
+
+  function detectMarkedSections(code) {
+    var re = /<-----\(([^)]+)\)----->/g;
+    var matches = [];
+    var m;
+    while ((m = re.exec(code)) !== null) {
+      matches.push({ name: (m[1] || '').trim(), index: m.index });
+    }
+    var sections = [];
+    for (var i = 0; i < matches.length; i++) {
+      if (!matches[i].name) continue;
+      var start = matches[i].index;
+      var end = (i + 1 < matches.length) ? matches[i + 1].index : code.length;
+      var text = code.slice(start, end).replace(/^\s+|\s+$/g, '');
+      if (text) sections.push({ name: matches[i].name, text: text, chars: text.length, index: start });
+    }
+    return sections;
+  }
+
+  function classifySection(sec, styleBlocks, scriptBlocks, bodyRange) {
+    for (var i = 0; i < styleBlocks.length; i++) {
+      if (sec.index >= styleBlocks[i].start && sec.index < styleBlocks[i].end) return 'css';
+    }
+    for (var j = 0; j < scriptBlocks.length; j++) {
+      if (sec.index >= scriptBlocks[j].start && sec.index < scriptBlocks[j].end) return 'js';
+    }
+    if (bodyRange && sec.index >= bodyRange.start && sec.index < bodyRange.end) return 'body';
+    return 'other';
+  }
+
+  function getBodyRange(code) {
+    var open = code.search(/<body\b[^>]*>/i);
+    if (open < 0) return null;
+    var close = code.search(/<\/body>/i);
+    if (close < 0) close = code.length;
+    return { start: open, end: close };
+  }
+
+  var _copyState = { view: 'main', code: '', sections: [], styleBlocks: [], scriptBlocks: [], bodyRange: null, _catAllText: '' };
+
+  function renderCopyMain() {
+    var list = $('copyModalList');
+    var note = $('copyModalNote');
+    var title = $('copyModalTitle');
+    if (!list) return;
+    var code = _copyState.code;
+    var cssText = _copyState.styleBlocks.map(function(b) { return b.full; }).join('\n\n');
+    var jsText = _copyState.scriptBlocks.map(function(b) { return b.full; }).join('\n\n');
+    var bodyText = _copyState.bodyRange ? code.slice(_copyState.bodyRange.start, _copyState.bodyRange.end) : '';
+
+    var html = '';
+    html += '<button class="browser-item" data-act="all" type="button">' +
+      '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>' +
+      '<span class="bi-text"><span class="bi-name">Copy Semua HTML</span><span class="bi-desc">' + code.length + ' karakter · seluruh file</span></span></button>';
+
+    html += '<button class="browser-item" data-act="cat" data-cat="css" type="button">' +
+      '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>' +
+      '<span class="bi-text"><span class="bi-name">CSS</span><span class="bi-desc">' + (_copyState.styleBlocks.length ? _copyState.styleBlocks.length + ' blok · ' + cssText.length + ' char' : 'Tidak ada <style>') + '</span></span></button>';
+
+    html += '<button class="browser-item" data-act="cat" data-cat="js" type="button">' +
+      '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>' +
+      '<span class="bi-text"><span class="bi-name">JavaScript</span><span class="bi-desc">' + (_copyState.scriptBlocks.length ? _copyState.scriptBlocks.length + ' blok · ' + jsText.length + ' char' : 'Tidak ada <script>') + '</span></span></button>';
+
+    html += '<button class="browser-item" data-act="cat" data-cat="body" type="button">' +
+      '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>' +
+      '<span class="bi-text"><span class="bi-name">Body</span><span class="bi-desc">' + (bodyText ? bodyText.length + ' karakter' : 'Tidak ada <body>') + '</span></span></button>';
+
+    var otherSecs = _copyState.sections.filter(function(s) { return s.cat === 'other'; });
+    if (otherSecs.length) {
+      html += '<div style="font-size:12px;font-weight:800;color:var(--muted);margin:12px 2px 6px">Section lain</div>';
+      for (var i = 0; i < otherSecs.length; i++) {
+        var s = otherSecs[i];
+        html += '<button class="browser-item" data-act="sec" data-i="' + _copyState.sections.indexOf(s) + '" type="button">' +
+          '<span class="bi-icon">📌</span>' +
+          '<span class="bi-text"><span class="bi-name">' + escapeHtml(s.name) + '</span><span class="bi-desc">' + s.chars + ' karakter</span></span></button>';
+      }
+    }
+
+    list.innerHTML = html;
+    if (title) {
+      var tNodes = title.childNodes;
+      if (tNodes.length) tNodes[tNodes.length - 1].textContent = ' Pilih tipe copy';
+    }
+    if (note) {
+      note.innerHTML = _copyState.sections.length
+        ? 'Ditemukan <b>' + _copyState.sections.length + '</b> marker. Pilih kategori untuk melihat section di dalamnya.'
+        : 'Belum ada marker. Tambah di kode: <code><-----(Nama)-----></code>';
+    }
+    _copyState.view = 'main';
+  }
+
+  function renderCopyCat(cat) {
+    var list = $('copyModalList');
+    var note = $('copyModalNote');
+    var title = $('copyModalTitle');
+    if (!list) return;
+    var code = _copyState.code;
+    var label = cat === 'css' ? 'CSS' : (cat === 'js' ? 'JavaScript' : 'Body');
+    var allText = '';
+    if (cat === 'css') allText = _copyState.styleBlocks.map(function(b) { return b.full; }).join('\n\n');
+    else if (cat === 'js') allText = _copyState.scriptBlocks.map(function(b) { return b.full; }).join('\n\n');
+    else if (cat === 'body' && _copyState.bodyRange) allText = code.slice(_copyState.bodyRange.start, _copyState.bodyRange.end);
+
+    var filtered = _copyState.sections.filter(function(s) { return s.cat === cat; });
+
+    var html = '';
+    html += '<button class="browser-item" data-act="back" type="button">' +
+      '<span class="bi-icon">←</span>' +
+      '<span class="bi-text"><span class="bi-name">Kembali</span><span class="bi-desc">Ke menu utama</span></span></button>';
+
+    html += '<button class="browser-item" data-act="cat-all" data-cat="' + cat + '" type="button">' +
+      '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>' +
+      '<span class="bi-text"><span class="bi-name">Copy Semua ' + label + '</span><span class="bi-desc">' + (allText ? allText.length + ' karakter' : 'Kosong') + '</span></span></button>';
+
+    if (filtered.length) {
+      html += '<div style="font-size:12px;font-weight:800;color:var(--muted);margin:12px 2px 6px">Section terdeteksi di ' + label + '</div>';
+      for (var i = 0; i < filtered.length; i++) {
+        var s = filtered[i];
+        html += '<button class="browser-item" data-act="sec" data-i="' + _copyState.sections.indexOf(s) + '" type="button">' +
+          '<span class="bi-icon">📌</span>' +
+          '<span class="bi-text"><span class="bi-name">' + escapeHtml(s.name) + '</span><span class="bi-desc">' + s.chars + ' karakter</span></span></button>';
+      }
+    } else {
+      html += '<div style="padding:16px 10px;text-align:center;color:var(--muted);font-size:12.5px">Tidak ada marker di dalam ' + label + '</div>';
+    }
+
+    list.innerHTML = html;
+    if (title) {
+      var tNodes = title.childNodes;
+      if (tNodes.length) tNodes[tNodes.length - 1].textContent = ' ' + label;
+    }
+    if (note) {
+      note.innerHTML = filtered.length
+        ? '<b>' + filtered.length + '</b> section di ' + label
+        : 'Tidak ada marker di kategori ini';
+    }
+    _copyState.view = cat;
+    _copyState._catAllText = allText;
+  }
+
+  function openCopyModal() {
     var code = codeArea.value;
     if (!code) { showToast('Tidak ada kode untuk disalin', 'warn'); return; }
-    copyToClipboard(code, 'Kode dicopy (' + code.length + ' char)');
-  });
+    var modal = $('copyModal');
+    if (!modal) return;
+
+    var styleBlocks = extractBlocks(code, 'style');
+    var scriptBlocks = extractBlocks(code, 'script');
+    var bodyRange = getBodyRange(code);
+    var sections = detectMarkedSections(code);
+    for (var i = 0; i < sections.length; i++) {
+      sections[i].cat = classifySection(sections[i], styleBlocks, scriptBlocks, bodyRange);
+    }
+
+    _copyState = {
+      view: 'main',
+      code: code,
+      sections: sections,
+      styleBlocks: styleBlocks,
+      scriptBlocks: scriptBlocks,
+      bodyRange: bodyRange,
+      _catAllText: ''
+    };
+
+    renderCopyMain();
+    modal.hidden = false;
+  }
+
+  function closeCopyModal() {
+    var modal = $('copyModal');
+    if (modal) modal.hidden = true;
+  }
+
+  $('copyAllBtn').addEventListener('click', openCopyModal);
+
+  (function() {
+    var modal = $('copyModal');
+    if (!modal) return;
+    var backdrop = $('copyModalBackdrop');
+    var closeBtn = $('copyModalClose');
+    var list = $('copyModalList');
+    if (backdrop) backdrop.addEventListener('click', closeCopyModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeCopyModal);
+
+    if (list) list.addEventListener('click', function(e) {
+      var btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-act');
+
+      if (act === 'back') { renderCopyMain(); return; }
+      if (act === 'all') {
+        copyToClipboard(_copyState.code, 'Semua HTML dicopy (' + _copyState.code.length + ' char)');
+        closeCopyModal();
+        return;
+      }
+      if (act === 'cat') { renderCopyCat(btn.getAttribute('data-cat')); return; }
+      if (act === 'cat-all') {
+        var t = _copyState._catAllText || '';
+        if (!t) { showToast('Konten kategori kosong', 'warn'); return; }
+        var lab = btn.getAttribute('data-cat') === 'css' ? 'CSS' : (btn.getAttribute('data-cat') === 'js' ? 'JavaScript' : 'Body');
+        copyToClipboard(t, 'Semua ' + lab + ' dicopy (' + t.length + ' char)');
+        closeCopyModal();
+        return;
+      }
+      if (act === 'sec') {
+        var idx = parseInt(btn.getAttribute('data-i'), 10);
+        var sec = _copyState.sections[idx];
+        if (!sec) { showToast('Section tidak ditemukan', 'error'); return; }
+        copyToClipboard(sec.text, '"' + sec.name + '" dicopy (' + sec.chars + ' char)');
+        closeCopyModal();
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && modal && !modal.hidden) {
+        if (_copyState.view !== 'main') renderCopyMain();
+        else closeCopyModal();
+      }
+    });
+  })();
 
   $('clearBtn').addEventListener('click', function() {
     if (!codeArea.value) { showToast('Kotak sudah kosong', 'info'); return; }
