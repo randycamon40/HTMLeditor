@@ -372,19 +372,6 @@ body.preview-fs .app-header{display:none}
 .find-modal-title svg{width:15px;height:15px;color:var(--accent)}
 .find-modal-close{width:32px;height:32px;border-radius:50%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);cursor:pointer;display:grid;place-items:center;flex-shrink:0}
 .find-modal-close svg{width:13px;height:13px}
-.copy-all-btn{width:100%;min-height:48px;background:var(--accent);border:1px solid var(--accent);border-radius:var(--r-md);color:var(--on-accent);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}
-.copy-all-btn:active{transform:scale(.97);background:var(--accent-hover)}
-.copy-sec{font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 8px}
-.copy-opt{display:flex;align-items:center;gap:10px;width:100%;background:var(--panel-3);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;margin-bottom:8px;text-align:left}
-.copy-opt-info{flex:1;min-width:0}
-.copy-opt-info b{font-size:13px;display:block}
-.copy-opt-info small{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copy-opt-btn{min-width:64px;height:36px;padding:0 12px;border-radius:99px;background:var(--panel-2);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0}
-.copy-opt-btn:active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.copy-opt-btn:disabled{opacity:.35;pointer-events:none}
-.copy-back-btn{display:none;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--border);border-radius:99px;color:var(--text);font-size:12px;font-weight:800;cursor:pointer;padding:8px 14px;margin-bottom:10px}
-.copy-back-btn.show{display:inline-flex}
-.copy-open-btn{min-width:76px;height:36px;padding:0 12px;border-radius:99px;background:var(--accent);border:1px solid var(--accent);color:var(--on-accent);font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0}
 .find-modal-row{display:flex;align-items:center;gap:2px;background:var(--panel-3);border:1px solid var(--border);border-radius:var(--r-md);padding:3px 4px 3px 14px;margin-bottom:10px}
 .find-modal-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .find-modal-input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:14px;padding:10px 0}
@@ -1343,22 +1330,6 @@ teks baru"></textarea>
   </div>
 </div>
 
-<!-- ============ COPY MODAL ============ -->
-<div class="find-modal" id="copyModal" hidden>
-  <button class="find-modal-backdrop" id="copyModalBackdrop" type="button" aria-label="Tutup"></button>
-  <div class="find-modal-box" role="dialog" aria-label="Copy Kode">
-    <div class="find-modal-header">
-      <span class="find-modal-title">📋 Copy Kode</span>
-      <button class="find-modal-close" id="copyModalClose" type="button" aria-label="Tutup"[STRIPPED 23 bytes]"0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
-    </div>
-    <button class="copy-all-btn" id="copyModalAllBtn" type="button">📄 Copy Semua</button>
-    <button class="copy-back-btn" id="copyModalBack" type="button">← Kembali</button>
-    <div class="copy-sec" id="copyModalSec">Pilih bagian yang mau dicopy</div>
-    <div id="copyModalList"></div>
-  </div>
-</div>
-
 <!-- ============ PROMPT EDITOR MODAL ============ -->
 <div class="find-modal" id="promptEditorModal" hidden>
   <button class="find-modal-backdrop" id="promptEditorBackdrop" type="button" aria-label="Tutup"></button>
@@ -1955,7 +1926,7 @@ var lastRenderedCode = null;
   /* ============ CLIPBOARD ============ */
   function copyToClipboard(text, successMsg) {
     if (!text) return;
-    if (navigator.clipboard && window.isSecureContext) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function() {
         showToast(successMsg || 'Tersalin', 'success');
         log(successMsg || 'Tersalin', 'success');
@@ -1970,9 +1941,12 @@ var lastRenderedCode = null;
       var ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      ta.style.pointerEvents = 'none';
       ta.style.top = '0';
       ta.setAttribute('readonly', '');
+      ta.focus();
       document.body.appendChild(ta);
       ta.select();
       ta.setSelectionRange(0, text.length);
@@ -4186,86 +4160,11 @@ if (tab === 'tools') {
     }
   });
 
-  $('copyAllBtn').addEventListener('click', function() { openCopyModal(); });
-  function copyPickAll(re, src) { var out = []; var m; re.lastIndex = 0; while ((m = re.exec(src))) { if (m[1] && m[1].trim()) out.push(m[1]); } return out; }
-  function copyCssSubs(css) {
-    var subs = [], key = [], media = [], rest = css || '';
-    var km = rest.match(/@keyframes[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g) || []; if (km.length) subs.push({ label: '✨ Animasi (@keyframes)', desc: km.length + ' animasi', text: km.join('\n\n') });
-    var mm = rest.match(/@media[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g) || []; if (mm.length) subs.push({ label: '📱 Responsive (@media)', desc: mm.length + ' blok media', text: mm.join('\n\n') });
-    rest = rest.replace(/@keyframes[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g, '').replace(/@media[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
-    var groups = {}, order = [];
-    var rm = rest.match(/[^{}]+{[^{}]*}/g) || [];
-    rm.forEach(function(rule) {
-      var sel = rule.split('{')[0].trim();
-      var first = (sel.split(',')[0] || '').trim();
-      var key2 = ':root';
-      if (first.indexOf(':root') === 0 || first.indexOf('[data-theme') === 0) key2 = '🎨 Variabel & Tema';
-      else { var tk = first.match(/([.#]?[A-Za-z][\w-]*)/); key2 = tk ? tk[1] : first; }
-      if (!groups[key2]) { groups[key2] = []; order.push(key2); }
-      groups[key2].push(rule.trim());
-    });
-    order.forEach(function(k) { subs.push({ label: k, desc: groups[k].length + ' aturan', text: groups[k].join('\n') }); });
-    return subs;
-  }
-  function copyJsSubs(js) {
-    var subs = [], src = js || '', re = /\/\*\s*=+\s*([^*=]+?)\s*=+\s*\*\//g, m, last = 0, head = '';
-    while ((m = re.exec(src))) { if (m.index > last) subs.push({ label: head || 'Kode awal', desc: '', text: src.slice(last, m.index).trim() }); head = m[1].trim(); last = re.lastIndex; }
-    if (subs.length) { if (src.slice(last).trim()) subs.push({ label: head || 'Kode awal', desc: '', text: src.slice(last).trim() }); return subs.filter(function(s) { return s.text; }); }
-    var fm = src.match(/function\s+[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{[\s\S]{0,2000}?/g) || [];
-    fm.forEach(function(f) { var n = f.match(/function\s+([A-Za-z_$][\w$]*)/); subs.push({ label: 'ƒ ' + (n ? n[1] : 'function'), desc: '', text: f }); });
-    return subs.length ? subs : [{ label: 'Semua JS', desc: '', text: src }];
-  }
-  function copyBodySubs(bodyHtml) {
-    try {
-      var doc = new DOMParser().parseFromString('<body>' + (bodyHtml || '') + '</body>', 'text/html');
-      var kids = doc.body ? doc.body.children : [];
-      if (kids && kids.length) { var out = []; for (var i = 0; i < kids.length; i++) { var el = kids[i]; var lbl = '<' + el.tagName.toLowerCase() + '>' + (el.id ? ' #' + el.id : '') + (el.className && typeof el.className === 'string' && el.className ? ' .' + el.className.trim().split(/\s+/).join('.') : ''); out.push({ label: lbl, desc: el.outerHTML.length + ' char', text: el.outerHTML }); } return out; }
-    } catch (e) {}
-    return [{ label: 'Isi Body', desc: '', text: bodyHtml || '' }];
-  }
-  function copyRenderList(modal, items, title, backFn) {
-    var list = $('copyModalList'); list.innerHTML = '';
-    $('copyModalSec').textContent = title;
-    var backBtn = $('copyModalBack');
-    backBtn.classList.toggle('show', !!backFn);
-    backBtn.onclick = backFn || null;
-    var allBtn = $('copyModalAllBtn');
-    allBtn.textContent = backFn ? '📄 Copy Semua • ' + title : '📄 Copy Semua';
-    var allText = items.map(function(i) { return i.text; }).join('\n\n');
-    allBtn.onclick = function() { copyToClipboard(allText, 'Dicopy (' + allText.length + ' char)'); modal.hidden = true; };
-    items.forEach(function(it) {
-      var row = document.createElement('div'); row.className = 'copy-opt';
-      var info = document.createElement('div'); info.className = 'copy-opt-info';
-      var b = document.createElement('b'); b.textContent = it.label; info.appendChild(b);
-      var s = document.createElement('small'); s.textContent = it.text ? ((it.desc ? it.desc + ' • ' : '') + it.text.length + ' char') : ((it.desc || '') + ' • Tidak ditemukan'); info.appendChild(s);
-      var btn = document.createElement('button'); btn.type = 'button';
-      if (it.subs && it.subs.length) { btn.className = 'copy-open-btn'; btn.textContent = 'Buka ▸'; btn.addEventListener('click', function() { copyRenderList(modal, it.subs, it.label, function() { copyRenderList(modal, items, title, backFn); }); }); }
-      else { btn.className = 'copy-opt-btn'; btn.textContent = 'Copy'; btn.disabled = !it.text; btn.addEventListener('click', function() { copyToClipboard(it.text, it.label + ' dicopy (' + it.text.length + ' char)'); modal.hidden = true; }); }
-      row.appendChild(info); row.appendChild(btn); list.appendChild(row);
-    });
-  }
-  function openCopyModal() {
-    var src = codeArea.value || '';
-    if (!src) { showToast('Tidak ada kode untuk disalin', 'warn'); return; }
-    var modal = $('copyModal'); if (!modal) return;
-    var css = copyPickAll(/<style[^>]*>([\s\S]*?)<\/style>/gi, src).join('\n');
-    var js = copyPickAll(/<script[^>]*>([\s\S]*?)<\/script>/gi, src).join('\n');
-    var body = copyPickAll(/<body[^>]*>([\s\S]*?)<\/body>/gi, src)[0] || '';
-    var rest = src.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<body[^>]*>[\s\S]*?<\/body>/gi, '').trim();
-    var items = [
-      { label: '🎨 Tampilan (CSS)', desc: 'Semua isi tag <style>', text: css, subs: copyCssSubs(css) },
-      { label: '⚡ Fitur (JS)', desc: 'Semua isi tag <script>', text: js, subs: copyJsSubs(js) },
-      { label: '🧱 Struktur (Body)', desc: 'Isi tag <body>', text: body, subs: copyBodySubs(body) },
-      { label: '📦 Lainnya (Kerangka)', desc: 'DOCTYPE + <head> tanpa CSS/JS + tag <html>', text: rest, subs: [] }
-    ];
-    copyRenderList(modal, items, 'Pilih bagian yang mau dicopy', null);
-    if (!modal.dataset.copyBound) {
-      modal.dataset.copyBound = '1';
-      $('copyModalClose').addEventListener('click', function() { modal.hidden = true; });
-      $('copyModalBackdrop').addEventListener('click', function() { modal.hidden = true; });
-    }
-    modal.hidden = false;
-  }
+  $('copyAllBtn').addEventListener('click', function() {
+    var code = codeArea.value;
+    if (!code) { showToast('Tidak ada kode untuk disalin', 'warn'); return; }
+    copyToClipboard(code, 'Kode dicopy (' + code.length + ' char)');
+  });
 
   $('clearBtn').addEventListener('click', function() {
     if (!codeArea.value) { showToast('Kotak sudah kosong', 'info'); return; }
