@@ -31,6 +31,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;-moz-user-selec
 :root{
   --accent:#f2c94c;--accent-hover:#ffd966;--on-accent:#fff;
   --success:#2fbf8f;--danger:#ef5b5b;--warn:#f0a43a;
+  --code-green:#34d399;
   --r-sm:10px;--r-md:14px;--r-lg:22px;--radius:var(--r-md);
   --safe-bottom:env(safe-area-inset-bottom,0px);--safe-top:env(safe-area-inset-top,0px);
   --editor-font:13px;
@@ -40,8 +41,10 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;-moz-user-selec
 }
 
 /* ---------- Themes: default dark & light ---------- */
-[data-theme="dark"]{--bg:#0b1418;--panel:#11202620;--panel:#122127;--panel-2:#193038;--panel-3:#0a1216;--text:#e9f2ef;--muted:#8aa6a6;--border:#25404a;--shadow:rgba(0,0,0,.55);--accent:#f2c94c;--accent-hover:#ffd966;--on-accent:#1b1503}
-[data-theme="light"]{--bg:#edf2f0;--panel:#ffffff;--panel-2:#f4f8f6;--panel-3:#e6eeeb;--text:#0e2327;--muted:#587073;--border:#d3e0dc;--shadow:rgba(14,35,39,.10);--accent:#0f766e;--accent-hover:#0b5f58;--on-accent:#fff}
+[data-theme="dark"]{--bg:#0b1418;--panel:#11202620;--panel:#122127;--panel-2:#193038;--panel-3:#0a1216;--text:#e9f2ef;--muted:#8aa6a6;--border:#25404a;--shadow:rgba(0,0,0,.55);--accent:#f2c94c;--accent-hover:#ffd966;--on-accent:#1b1503;--code-green:#4ade80}
+[data-theme="light"]{--bg:#edf2f0;--panel:#ffffff;--panel-2:#f4f8f6;--panel-3:#e6eeeb;--text:#0e2327;--muted:#587073;--border:#d3e0dc;--shadow:rgba(14,35,39,.10);--accent:#0f766e;--accent-hover:#0b5f58;--on-accent:#fff;--code-green:#15803d}
+[data-theme^="dark-"]{--code-green:#4ade80}
+[data-theme^="light-"]{--code-green:#15803d}
 [data-theme="dark-ocean"] { --bg: #0a1220; --panel: #12203a; --panel-2: #1a2d4d; --panel-3: #0e1a2e; --text: #eef6ff; --muted: #8fb0d0; --border: #1e3a5e; --shadow: rgba(0,0,0,0.5); --accent: #3b82f6; --accent-hover: #60a5fa; }
 [data-theme="dark-forest"] { --bg: #0a1410; --panel: #13251d; --panel-2: #1b3326; --panel-3: #0f1f18; --text: #ecfdf5; --muted: #8fbda3; --border: #1e4530; --shadow: rgba(0,0,0,0.5); --accent: #10b981; --accent-hover: #34d399; }
 [data-theme="dark-ember"] { --bg: #17100a; --panel: #2a1e14; --panel-2: #3b2a1c; --panel-3: #1f1710; --text: #fef3e2; --muted: #c4a484; --border: #4a3422; --shadow: rgba(0,0,0,0.5); --accent: #f59e0b; --accent-hover: #fbbf24; }
@@ -140,7 +143,7 @@ button{font-family:inherit}
 .clear-file{background:transparent;border:none;color:var(--success);padding:4px 8px;font-size:15px;cursor:pointer;opacity:.8}
 
 /* ---------- Textareas (kode) ---------- */
-#codeArea,#toolsCodeArea,.br-textarea{background:var(--panel-3);color:var(--text);border:none;font-family:var(--mono);font-size:var(--editor-font);line-height:1.65;outline:none;-webkit-appearance:none;tab-size:2}
+#codeArea,#toolsCodeArea,.br-textarea{background:var(--panel-3);color:var(--code-green);border:none;font-family:var(--mono);font-size:var(--editor-font);line-height:1.65;outline:none;-webkit-appearance:none;tab-size:2}
 #codeArea,#toolsCodeArea{width:100%;display:block;padding:14px;min-height:200px;max-height:40vh;resize:vertical;transition:font-size .15s}
 #panel-home #codeArea{flex:1;min-height:0;max-height:none;resize:none;border-radius:0}
 #codeArea[readonly]{opacity:.82;cursor:not-allowed}
@@ -1350,7 +1353,7 @@ teks baru"></textarea>
       </button>
     </div>
     <div class="browser-list" id="copyModalList" style="max-height:55vh"></div>
-    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code><-----(nama)-----></code></div>
+    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code></div>
   </div>
 </div>
 
@@ -1367,7 +1370,7 @@ teks baru"></textarea>
         </svg>
       </button>
     </div>
-    <textarea id="promptEditorInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;min-height:280px;max-height:50vh;padding:12px;background:var(--panel-3);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;line-height:1.5;resize:vertical;outline:none;display:block;-webkit-appearance:none;margin-bottom:10px;white-space:pre-wrap;word-wrap:break-word;overflow:auto"></textarea>
+    <textarea id="promptEditorInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" style="width:100%;min-height:280px;max-height:50vh;padding:12px;background:var(--panel-3);border:1px solid var(--border);border-radius:10px;color:var(--code-green);font-family:'JetBrains Mono',Consolas,monospace;font-size:12.5px;line-height:1.5;resize:vertical;outline:none;display:block;-webkit-appearance:none;margin-bottom:10px;white-space:pre-wrap;word-wrap:break-word;overflow:auto"></textarea>
     <div style="display:flex;gap:6px;align-items:center">
       <button class="find-modal-nav-btn" id="promptEditorReset" type="button" style="flex:0 0 auto;width:auto;padding:0 14px;font-size:12px;font-weight:600">↺ Reset</button>
       <button class="find-modal-nav-btn" id="promptEditorSave" type="button" style="flex:1;background:var(--accent);color:white;border-color:var(--accent);font-size:12.5px;font-weight:700">💾 Simpan</button>
@@ -4192,7 +4195,7 @@ if (tab === 'tools') {
   }
 
   function detectMarkedSections(code) {
-    var re = /<-----\(([^)]+)\)----->/g;
+    var re = /\/\*-{2,}\[([^\]]+)\]-{2,}\*\//g;
     var matches = [];
     var m;
     while ((m = re.exec(code)) !== null) {
@@ -4276,7 +4279,7 @@ if (tab === 'tools') {
     if (note) {
       note.innerHTML = _copyState.sections.length
         ? 'Ditemukan <b>' + _copyState.sections.length + '</b> marker. Pilih kategori untuk melihat section di dalamnya.'
-        : 'Belum ada marker. Tambah di kode: <code><-----(Nama)-----></code>';
+        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>';
     }
     _copyState.view = 'main';
   }
@@ -5715,7 +5718,7 @@ nav.remove();
     function paintActive() {
       var n = act ? node(act) : null, el = $('vtActive');
       if (n && !n.del) el.innerHTML = '🔗 Terhubung: <b>' + escapeHtml(path(n.id)) + '</b><br>Tersimpan ' + fmt(n.updated) + ' · ' + formatSize(n.size) +
-        ' · autosave ' + (safeGet('hp_vault_auto', '1') === '1' ? 'ON' : 'OFF') + ' <span class="vt-x" id="vtUnlink">Lepas</span>';
+        ' · autosave ' + (safeGet('hp_vault_auto', '0') === '1' ? 'ON' : 'OFF (Manual)') + ' <span class="vt-x" id="vtUnlink">Lepas</span>';
       else { if (act && N.length) link(null); el.innerHTML = 'Belum terhubung ke file Vault.<br>Tap <b>Simpan ke Vault</b> untuk membuat file & mengaktifkan autosave.'; }
       var b = $('vtBadge'); if (b) b.hidden = !(n && !n.del);
       var u = $('vtUnlink'); if (u) u.onclick = function () { link(null); showToast('Tautan Vault dilepas', 'info'); render(); };
@@ -5893,7 +5896,7 @@ nav.remove();
       sheet(n.name, it);
     }
     function more() {
-      var auto = safeGet('hp_vault_auto', '1') === '1';
+      var auto = safeGet('hp_vault_auto', '0') === '1';
       sheet('Menu Vault', [
         { t: (auto ? '⏸ Matikan' : '▶ Nyalakan') + ' autosave ke Vault', f: function () { safeSet('hp_vault_auto', auto ? '0' : '1'); paintActive(); } },
         { t: '⬇ Backup seluruh Vault (JSON)', f: backup },
@@ -5941,6 +5944,41 @@ nav.remove();
     $('vtSearch').addEventListener('input', function () { q = this.value.trim().toLowerCase(); render(); });
     $('vtSave').addEventListener('click', function () { saveActive(false); });
     $('vtSaveAs').addEventListener('click', saveAs);
+    async function saveToChosenFile() {
+      var c = codeArea.value;
+      if (!c.trim()) { showToast('Belum ada kode untuk disimpan', 'warn'); return; }
+      var files = N.filter(function (x) { return x.type === 'file' && !x.del; })
+        .sort(function (a, b) { return path(a.id).localeCompare(path(b.id)); });
+      if (!files.length) { showToast('Belum ada file di Vault — pakai Simpan Sebagai', 'warn'); return; }
+      sheet('Pilih file Vault untuk ditimpa:', files.map(function (f) {
+        return {
+          t: '📄 ' + path(f.id) + ' (' + formatSize(f.size || 0) + ')',
+          f: async function () {
+            if (!confirm('Timpa isi "' + f.name + '" dengan kode di editor saat ini?')) return;
+            await write(f, c, true);
+            currentFilename = f.name;
+            safeSet(STORAGE_FILENAME, f.name);
+            updateFilenameUI();
+            link(f);
+            render();
+            showToast('Tersimpan ke: ' + f.name, 'success');
+            log('Vault: simpan manual ke "' + path(f.id) + '"', 'success');
+          }
+        };
+      }));
+    }
+    var vtSaveAsEl = $('vtSaveAs');
+    if (vtSaveAsEl && !$('vtPickSave')) {
+      var pickBtn = document.createElement('button');
+      pickBtn.id = 'vtPickSave';
+      pickBtn.type = 'button';
+      pickBtn.className = 'btn small full';
+      pickBtn.style.gridColumn = '1 / -1';
+      pickBtn.style.marginBottom = '0';
+      pickBtn.textContent = '🎯 Simpan ke File Pilihan...';
+      pickBtn.addEventListener('click', saveToChosenFile);
+      vtSaveAsEl.parentNode.insertBefore(pickBtn, vtSaveAsEl.nextSibling);
+    }
     $('vtNewFolder').addEventListener('click', newFolder);
     $('vtImport').addEventListener('click', function () { $('vtFile').click(); });
     $('vtMore').addEventListener('click', more);
@@ -5948,20 +5986,30 @@ nav.remove();
     $('vtRestore').addEventListener('change', function (e) { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; });
     $('vtSheet').querySelector('.vt-bd').addEventListener('click', function () { $('vtSheet').hidden = true; });
 
-    var quick = $('vtQuick'); if (quick) quick.addEventListener('click', function () { if (!DB) return showToast('Vault belum siap', 'warn'); saveActive(false); });
+    var quick = $('vtQuick'); if (quick) quick.addEventListener('click', function () {
+      if (!DB) return showToast('Vault belum siap', 'warn');
+      var cur = act ? node(act) : null;
+      var opts = [];
+      if (cur && !cur.del) {
+        opts.push({ t: '💾 Simpan ke "' + cur.name + '"', f: function () { saveActive(false); } });
+      }
+      opts.push({ t: '🎯 Simpan ke File Pilihan...', f: saveToChosenFile });
+      opts.push({ t: '📄 Simpan Sebagai File Baru...', f: saveAs });
+      sheet('Simpan ke Vault', opts);
+    });
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 's') { e.preventDefault(); if (DB) saveActive(false); }
     });
     var fi = $('clearFileBtn'); var bd = document.createElement('span'); bd.id = 'vtBadge'; bd.hidden = true; bd.textContent = '🗄 Vault'; bd.style.cssText = 'font-size:11px;opacity:.85;flex-shrink:0';
     if (fi && fi.parentNode) fi.parentNode.insertBefore(bd, fi);
 
-    /* Autosave: pantau perubahan (juga dari Batch/Replace/Studio yang tidak memicu event input) */
+    /* Autosave Vault dimatikan (simpan manual); set hp_vault_auto ke '1' jika ingin aktifkan kembali */
     setInterval(async function () {
-      if (!DB || busy || !act || safeGet('hp_vault_auto', '1') !== '1') return;
+      if (!DB || busy || !act || safeGet('hp_vault_auto', '0') !== '1') return;
       var n = node(act); if (!n || n.del || lastSaved === null || codeArea.value === lastSaved || !codeArea.value.trim()) return;
       busy = true; try { await saveActive(true); } catch (e) {} busy = false;
     }, 3000);
-    document.addEventListener('visibilitychange', function () { if (document.hidden && DB && act && safeGet('hp_vault_auto', '1') === '1' && lastSaved !== null && codeArea.value !== lastSaved && codeArea.value.trim()) saveActive(true); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && DB && act && safeGet('hp_vault_auto', '0') === '1' && lastSaved !== null && codeArea.value !== lastSaved && codeArea.value.trim()) saveActive(true); });
 
     open().then(reload).then(function () {
       if (act && node(act)) { get('blobs', act).then(function (b) { lastSaved = b ? b.content : null; }); }
