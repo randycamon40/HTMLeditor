@@ -259,12 +259,7 @@
     }
     setStatus('Pulling...');
     try{
-      var br=meta.branch||'';
-      if(!br){
-        var rr=await fetch('https://api.github.com/repos/'+meta.owner+'/'+meta.repo,{headers:hdrs(false)});
-        if(rr.ok){var rj=await rr.json();br=rj.default_branch||'main';}
-        else{br='main';}
-      }
+      var br=meta.branch||'main';
       var api='https://api.github.com/repos/'+meta.owner+'/'+meta.repo+'/contents/'+meta.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(br);
       var res=await fetch(api,{headers:hdrs(false)});
       if(!res.ok)throw new Error('HTTP '+res.status);
@@ -315,7 +310,6 @@
       var chk=await fetch(api+'?ref='+encodeURIComponent(br),{headers:hdrs(false)});
       var exists=false;
       if(chk.ok){var ex=await chk.json();sha=ex.sha||'';exists=Boolean(sha||(ex&&ex.type==='file'));}
-      if(!sha){var mapKey=owner+'/'+repo+'@'+br+':'+p;sha=(ghState.shaMap&&ghState.shaMap[mapKey])||((ghState.lastPulled&&ghState.lastPulled.owner===owner&&ghState.lastPulled.repo===repo&&ghState.lastPulled.branch===br&&ghState.lastPulled.path===p&&ghState.lastPulled.sha)||'');}
       if(!sha){var mapKey=owner+'/'+repo+'@'+br+':'+p;sha=(ghState.shaMap&&ghState.shaMap[mapKey])||((ghState.lastPulled&&ghState.lastPulled.owner===owner&&ghState.lastPulled.repo===repo&&ghState.lastPulled.branch===br&&ghState.lastPulled.path===p&&ghState.lastPulled.sha)||'');}
       var lp=ghState.lastPulled||{};
       var sameAsPulled=(lp.owner===owner&&lp.repo===repo&&lp.branch===br&&lp.path===p);
