@@ -18,7 +18,7 @@
     document.documentElement.setAttribute('data-theme', 'dark');
   }
 })();
-</script>
+(function(){var K='hp_gh_token';var inp=document.getElementById('ghTokenInput');var st=document.getElementById('ghTokenStatus');var saveB=document.getElementById('ghSaveTokenBtn');var clrB=document.getElementById('ghClearTokenBtn');window.getGitHubToken=function(){try{return String(localStorage.getItem(K)||'').trim();}catch(e){return '';}};function syncStatus(){var t=window.getGitHubToken();if(inp&&document.activeElement!==inp)inp.value=t;if(st)st.textContent=t?'Token aktif':'Belum tersimpan';}if(saveB)saveB.addEventListener('click',function(){var val=inp?String(inp.value||'').trim():'';try{if(val)localStorage.setItem(K,val);else localStorage.removeItem(K);}catch(e){}syncStatus();});if(clrB)clrB.addEventListener('click',function(){try{localStorage.removeItem(K);}catch(e){}if(inp)inp.value='';syncStatus();});syncStatus();})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400..800&display=swap" rel="stylesheet">
 <style>
 /* ==========================================================
@@ -939,7 +939,7 @@ teks baru"></textarea>
     </div>
   </section>
 
-<section class="tab-panel" id="panel-tools" hidden>
+<section class="tab-panel" id="panel-github" hidden><div class="section-label">GitHub Token</div><div class="code-wrap"><div class="code-header"><div class="code-title"><span>Token Lokal</span><span class="code-stats" id="ghTokenStatus">Belum tersimpan</span></div><div class="code-tools"><button class="mini-btn text-btn" id="ghSaveTokenBtn" type="button">Simpan</button><button class="mini-btn text-btn" id="ghClearTokenBtn" type="button">Hapus</button></div></div><div style="padding:10px;"><input id="ghTokenInput" type="password" placeholder="Tempel GitHub PAT (disimpan di localStorage)" autocomplete="off" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--fg,#fff);"></div></div></section><section class="tab-panel" id="panel-tools" hidden>
 
     <div class="section-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1198,7 +1198,7 @@ teks baru"></textarea>
       </svg>
     </button>
 
-    <button class="menu-item" data-tab="tools" type="button" role="menuitem" title="Alat" aria-label="Alat">
+    <button class="menu-item" data-tab="github" type="button" role="menuitem" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></button><button class="menu-item" data-tab="tools" type="button" role="menuitem" title="Alat" aria-label="Alat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
       </svg>
