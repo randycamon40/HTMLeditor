@@ -1353,7 +1353,7 @@ teks baru"></textarea>
       </button>
     </div>
     <div class="browser-list" id="copyModalList" style="max-height:55vh"></div>
-    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code></div>
+    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code>, <code>/*-----(nama)-----*/</code>, atau <code>/*-----nama-----*/</code></div>
   </div>
 </div>
 
@@ -4195,15 +4195,15 @@ if (tab === 'tools') {
   }
 
   function detectMarkedSections(code) {
-    var re = /\/\*-{2,}\[([^\]]+)\]-{2,}\*\//g;
+    var re = /\/\*\s*-{2,}\s*(?:\[([^\]]*)\]|\(([^)]*)\)|([^*\r\n]+?))\s*-{2,}\*\//g;
     var matches = [];
     var m;
     while ((m = re.exec(code)) !== null) {
-      matches.push({ name: (m[1] || '').trim(), index: m.index });
+      var rawName = (m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : (m[3] || ''))).trim();
+      matches.push({ name: rawName || '(tanpa nama)', index: m.index });
     }
     var sections = [];
     for (var i = 0; i < matches.length; i++) {
-      if (!matches[i].name) continue;
       var start = matches[i].index;
       var end = (i + 1 < matches.length) ? matches[i + 1].index : code.length;
       var text = code.slice(start, end).replace(/^\s+|\s+$/g, '');
@@ -4279,7 +4279,7 @@ if (tab === 'tools') {
     if (note) {
       note.innerHTML = _copyState.sections.length
         ? 'Ditemukan <b>' + _copyState.sections.length + '</b> marker. Pilih kategori untuk melihat section di dalamnya.'
-        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>';
+        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>, <code>/*-----(Nama)-----*/</code>, atau <code>/*-----Nama-----*/</code>';
     }
     _copyState.view = 'main';
   }
@@ -5734,9 +5734,48 @@ nav.remove();
     }
     async function saveAs() {
       var c = codeArea.value; if (!c.trim()) { showToast('Belum ada kode untuk disimpan', 'warn'); return; }
-      var nm = prompt('Simpan ke Vault di ' + path(cwd) + '\nNama file:', currentFilename || ('playground-' + makeTimestamp() + '.html'));
-      if (nm === null) return; nm = fixName(nm); if (!nm) { showToast('Nama kosong — dibatalkan', 'warn'); return; }
-      var n = await create(cwd, htmlName(nm), c);
+      var tm = c.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      var raw = (tm && tm[1]) ? tm[1] : '';
+      if (!raw.trim()) { var hm = c.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i); raw = (hm && hm[1]) ? hm[1] : ''; }
+      raw = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      var cleanedRaw = raw ? fixName(raw.toLowerCase().replace(/[^a-z0-9\s_-]+/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 50)).replace(/\.html$/i, '').trim() : '';
+      var det = cleanedRaw ? htmlName(cleanedRaw) : '';
+      var tPar = cwd || rootId();
+      var isTaken = function (fn) {
+        var low = fn.toLowerCase();
+        return N.some(function (x) { return x.type === 'file' && !x.del && (x.parent || rootId()) === tPar && x.name.toLowerCase() === low; });
+      };
+      var dup = det && isTaken(det);
+      var nm;
+      if (det && !dup) {
+        nm = det;
+      } else {
+        var base = det ? det.replace(/\.html$/i, '') : '';
+        var sug = '';
+        if (base) {
+          var idx = 2;
+          while (isTaken(base + '-' + idx + '.html') && idx < 100) idx++;
+          sug = base + '-' + idx + '.html';
+        }
+        var defNm = sug || det || currentFilename || ('playground-' + makeTimestamp() + '.html');
+        var msg = dup ? 'Nama "' + det + '" sudah ada di ' + path(cwd) + '.\nNama file baru:' : 'Nama tidak terdeteksi di ' + path(cwd) + '\nNama file:';
+        var curMsg = msg;
+        var curDef = defNm;
+        while (true) {
+          var rawIn = prompt(curMsg, curDef);
+          if (rawIn === null) return;
+          var cleanIn = fixName(rawIn).trim().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+          if (!cleanIn) { showToast('Nama kosong — dibatalkan', 'warn'); return; }
+          nm = /\.html$/i.test(cleanIn) ? cleanIn : htmlName(cleanIn);
+          if (!isTaken(nm)) break;
+          var b2 = nm.replace(/\.html$/i, '');
+          var i2 = 2;
+          while (isTaken(b2 + '-' + i2 + '.html') && i2 < 100) i2++;
+          curDef = b2 + '-' + i2 + '.html';
+          curMsg = 'Nama "' + nm + '" sudah ada di ' + path(cwd) + '.\nCoba nama lain:';
+        }
+      }
+      var n = await create(cwd, nm, c);
       currentFilename = n.name; safeSet(STORAGE_FILENAME, n.name); updateFilenameUI();
       link(n); render(); showToast('Disimpan ke Vault: ' + n.name, 'success'); log('Vault: file baru "' + path(n.id) + '"', 'success');
     }
@@ -5954,7 +5993,6 @@ nav.remove();
         return {
           t: '📄 ' + path(f.id) + ' (' + formatSize(f.size || 0) + ')',
           f: async function () {
-            if (!confirm('Timpa isi "' + f.name + '" dengan kode di editor saat ini?')) return;
             await write(f, c, true);
             currentFilename = f.name;
             safeSet(STORAGE_FILENAME, f.name);
