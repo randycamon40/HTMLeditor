@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htmleditor-v16';
+const CACHE_NAME = 'htmleditor-v16.0.0';
 const CACHE_ASSETS = [
   '/',
   '/index.html',
