@@ -1183,6 +1183,12 @@ body.preview-fs .app-header{display:none}
   #panel-github .gh-grid-2{grid-template-columns:1fr}
   #panel-github .gh-status{max-width:54%}
 }
+.find-copy-sec{margin-bottom:12px}
+.find-copy-sec:last-child{margin-bottom:0}
+.find-copy-label{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:7px}
+.find-copy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.find-copy-btn{padding:9px 6px;border-radius:var(--r-sm);background:var(--panel-2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;transition:transform .1s,background .15s,border-color .15s}
+.find-copy-btn:active{transform:scale(.96);background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -1976,6 +1982,55 @@ teks baru"></textarea>
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </button>
+      <button class="find-modal-nav-btn" id="quickFindCopy" type="button" title="Copy konteks match" disabled style="width:auto;padding:0 12px;border-radius:99px;font-size:12px;font-weight:700;gap:5px">Copy</button>
+    </div>
+  </div>
+</div>
+
+<div class="find-modal" id="findCopyModal" hidden>
+  <button class="find-modal-backdrop" id="findCopyModalBackdrop" type="button" aria-label="Tutup"></button>
+  <div class="find-modal-box" role="dialog" aria-label="Copy konteks hasil cari">
+    <div class="find-modal-header">
+      <span class="find-modal-title">Copy Konteks Match</span>
+      <button class="find-modal-close" id="findCopyModalClose" type="button" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="find-copy-sec">
+      <div class="find-copy-label">Karakter sebelumnya (+ match)</div>
+      <div class="find-copy-grid">
+        <button class="find-copy-btn" data-mode="prev" data-len="50" type="button">50</button>
+        <button class="find-copy-btn" data-mode="prev" data-len="100" type="button">100</button>
+        <button class="find-copy-btn" data-mode="prev" data-len="200" type="button">200</button>
+        <button class="find-copy-btn" data-mode="prev" data-len="300" type="button">300</button>
+        <button class="find-copy-btn" data-mode="prev" data-len="400" type="button">400</button>
+        <button class="find-copy-btn" data-mode="prev" data-len="500" type="button">500</button>
+      </div>
+    </div>
+    <div class="find-copy-sec">
+      <div class="find-copy-label">Karakter sebelum & sesudah (+ match)</div>
+      <div class="find-copy-grid">
+        <button class="find-copy-btn" data-mode="both" data-len="50" type="button">50</button>
+        <button class="find-copy-btn" data-mode="both" data-len="100" type="button">100</button>
+        <button class="find-copy-btn" data-mode="both" data-len="200" type="button">200</button>
+        <button class="find-copy-btn" data-mode="both" data-len="300" type="button">300</button>
+        <button class="find-copy-btn" data-mode="both" data-len="400" type="button">400</button>
+        <button class="find-copy-btn" data-mode="both" data-len="500" type="button">500</button>
+      </div>
+    </div>
+    <div class="find-copy-sec">
+      <div class="find-copy-label">Karakter sesudahnya (+ match)</div>
+      <div class="find-copy-grid">
+        <button class="find-copy-btn" data-mode="next" data-len="50" type="button">50</button>
+        <button class="find-copy-btn" data-mode="next" data-len="100" type="button">100</button>
+        <button class="find-copy-btn" data-mode="next" data-len="200" type="button">200</button>
+        <button class="find-copy-btn" data-mode="next" data-len="300" type="button">300</button>
+        <button class="find-copy-btn" data-mode="next" data-len="400" type="button">400</button>
+        <button class="find-copy-btn" data-mode="next" data-len="500" type="button">500</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2704,6 +2759,74 @@ var lastRenderedCode = null;
     setEditorFont(cur + 1);
   });
   setEditorFont(getEditorFont());
+  (function() {
+    var copyBtn = $('quickFindCopy');
+    var copyModal = $('findCopyModal');
+    var copyClose = $('findCopyModalClose');
+    var copyBackdrop = $('findCopyModalBackdrop');
+    if (!copyBtn || !copyModal) return;
+
+    function syncQuickFindCopyBtn() {
+      var hasMatch = Array.isArray(quickFindMatches) && quickFindMatches.length > 0 && quickFindMatches[quickFindIndex];
+      copyBtn.disabled = !hasMatch;
+    }
+
+    if (quickFindInput) {
+      quickFindInput.addEventListener('input', function() { setTimeout(syncQuickFindCopyBtn, 0); });
+    }
+    if (quickFindPrev) quickFindPrev.addEventListener('click', syncQuickFindCopyBtn);
+    if (quickFindNext) quickFindNext.addEventListener('click', syncQuickFindCopyBtn);
+    if (quickFindClear) quickFindClear.addEventListener('click', function() { setTimeout(syncQuickFindCopyBtn, 0); });
+    var jumpBtn = $('findJumpBtn');
+    if (jumpBtn) jumpBtn.addEventListener('click', function() { setTimeout(syncQuickFindCopyBtn, 30); });
+
+    function closeCopyModal() { copyModal.hidden = true; }
+
+    copyBtn.addEventListener('click', function() {
+      syncQuickFindCopyBtn();
+      if (copyBtn.disabled) {
+        showToast('Belum ada hasil match untuk dicopy', 'warn');
+        return;
+      }
+      copyModal.hidden = false;
+    });
+
+    if (copyClose) copyClose.addEventListener('click', closeCopyModal);
+    if (copyBackdrop) copyBackdrop.addEventListener('click', closeCopyModal);
+
+    copyModal.addEventListener('click', function(e) {
+      var btn = e.target.closest('.find-copy-btn');
+      if (!btn || !codeArea) return;
+      var m = (Array.isArray(quickFindMatches) && quickFindMatches[quickFindIndex]) ? quickFindMatches[quickFindIndex] : null;
+      if (!m) {
+        showToast('Match aktif tidak ditemukan', 'warn');
+        closeCopyModal();
+        return;
+      }
+      var mode = btn.getAttribute('data-mode') || 'both';
+      var n = parseInt(btn.getAttribute('data-len'), 10) || 100;
+      var src = String(codeArea.value || '');
+      var start = Math.max(0, Math.min(src.length, m.start));
+      var end = Math.max(start, Math.min(src.length, m.end));
+      var from = start;
+      var to = end;
+
+      if (mode === 'prev') {
+        from = Math.max(0, start - n);
+        to = end;
+      } else if (mode === 'next') {
+        from = start;
+        to = Math.min(src.length, end + n);
+      } else {
+        from = Math.max(0, start - n);
+        to = Math.min(src.length, end + n);
+      }
+
+      var snippet = src.slice(from, to);
+      closeCopyModal();
+      copyToClipboard(snippet, 'Tersalin ' + snippet.length + ' karakter');
+    });
+  })();
 
   /* ============ FONT SIZE DROPDOWN ============ */
   (function() {
