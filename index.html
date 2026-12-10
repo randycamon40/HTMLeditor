@@ -1353,7 +1353,7 @@ teks baru"></textarea>
       </button>
     </div>
     <div class="browser-list" id="copyModalList" style="max-height:55vh"></div>
-    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code>, <code>/*-----(nama)-----*/</code>, atau <code>/*-----nama-----*/</code></div>
+    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code>, <code>/*-----(nama)-----*/</code>, <code>/*-----nama-----*/</code>, atau <code><!-- [nama] --></code></div>
   </div>
 </div>
 
@@ -4195,19 +4195,34 @@ if (tab === 'tools') {
   }
 
   function detectMarkedSections(code) {
-    var re = /\/\*\s*-{2,}\s*(?:\[([^\]]*)\]|\(([^)]*)\)|([^*\r\n]+?))\s*-{2,}\*\//g;
+    var reCss = /\/\*\s*-{2,}\s*(?:\[([^\]]*)\]|\(([^)]*)\)|([^*\r\n]+?))\s*-{2,}\*\//g;
+    var reHtml = /<!--\s*(?:-{2,}\s*(?:\[([^\]]*)\]|\(([^)]*)\)|((?:(?!--)[^\r\n])+?))\s*-{2,}|(?:\[([^\]]*)\]|\(([^)]*)\)|((?:(?!--)[^\r\n])+?)))\s*-->/g;
     var matches = [];
     var m;
-    while ((m = re.exec(code)) !== null) {
-      var rawName = (m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : (m[3] || ''))).trim();
-      matches.push({ name: rawName || '(tanpa nama)', index: m.index });
+    while ((m = reCss.exec(code)) !== null) {
+      var rawCss = (m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : (m[3] || ''))).trim();
+      matches.push({ name: rawCss || '(tanpa nama)', index: m.index });
     }
+    while ((m = reHtml.exec(code)) !== null) {
+      var rawHtml = (
+        m[1] !== undefined ? m[1] :
+        m[2] !== undefined ? m[2] :
+        m[3] !== undefined ? m[3] :
+        m[4] !== undefined ? m[4] :
+        m[5] !== undefined ? m[5] :
+        (m[6] || '')
+      ).trim();
+      if (!rawHtml && (m[1] === undefined && m[2] === undefined && m[4] === undefined && m[5] === undefined)) continue;
+      matches.push({ name: rawHtml || '(tanpa nama)', index: m.index });
+    }
+    matches.sort(function (a, b) { return a.index - b.index; });
+    var active = matches.filter(function (item) { return item && !item.skip; });
     var sections = [];
-    for (var i = 0; i < matches.length; i++) {
-      var start = matches[i].index;
-      var end = (i + 1 < matches.length) ? matches[i + 1].index : code.length;
+    for (var i = 0; i < active.length; i++) {
+      var start = active[i].index;
+      var end = (i + 1 < active.length) ? active[i + 1].index : code.length;
       var text = code.slice(start, end).replace(/^\s+|\s+$/g, '');
-      if (text) sections.push({ name: matches[i].name, text: text, chars: text.length, index: start });
+      if (text) sections.push({ name: active[i].name, text: text, chars: text.length, index: start });
     }
     return sections;
   }
@@ -4279,7 +4294,7 @@ if (tab === 'tools') {
     if (note) {
       note.innerHTML = _copyState.sections.length
         ? 'Ditemukan <b>' + _copyState.sections.length + '</b> marker. Pilih kategori untuk melihat section di dalamnya.'
-        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>, <code>/*-----(Nama)-----*/</code>, atau <code>/*-----Nama-----*/</code>';
+        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>, <code>/*-----(Nama)-----*/</code>, <code>/*-----Nama-----*/</code>, atau <code><!-- [Nama] --></code>';
     }
     _copyState.view = 'main';
   }
