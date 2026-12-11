@@ -789,11 +789,11 @@ button{font-family:inherit}
 ::selection{background:color-mix(in srgb,var(--accent) 65%,transparent)} #codeArea::selection{background:var(--accent);color:#04170f}
 
 /* ---------- Symbol bar + arrows ---------- */
-.symbar{flex-shrink:0;display:flex;gap:6px;padding:8px 10px 0;background:var(--panel-2);border-top:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.symbar{display:none}
 .symbar::-webkit-scrollbar{display:none}
 .sym-btn{flex:0 0 auto;min-width:38px;height:36px;padding:0 10px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:14px;font-weight:700;cursor:pointer;display:grid;place-items:center}
 .sym-btn:active{background:var(--accent);color:var(--on-accent);border-color:var(--accent);transform:scale(.93)}
-.sym-btn.sym-studio{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-family:var(--ui);font-size:12px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.sym-btn.sym-studio{display:none}
 .sym-btn.sym-studio svg{width:14px;height:14px}
 .arrow-nav{flex-shrink:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 10px 10px;background:var(--panel-2)}
 .arrow-btn{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-size:14px;font-weight:700;min-height:44px;display:grid;place-items:center;cursor:pointer;padding:0;line-height:1;transition:transform .1s,background .12s}
@@ -1114,7 +1114,7 @@ body.qf-active #codeArea {padding-bottom:60vh !important;}
 .ml-viewonly-overlay{display:none}.ml-badge-viewonly{display:none!important}
 
 /* ---------- NEW: Studio sheet ---------- */
-.studio{position:fixed;inset:0;z-index:9996;display:flex;align-items:flex-end;justify-content:center}
+.studio{display:none!important}
 .studio[hidden]{display:none}
 .studio-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);border:none;animation:fade .2s}
 .studio-sheet{position:relative;width:100%;max-width:520px;max-height:86dvh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-bottom:none;border-radius:var(--r-lg) var(--r-lg) 0 0;padding:10px 16px calc(20px + var(--safe-bottom));animation:sheetUp .28s var(--ease)}
