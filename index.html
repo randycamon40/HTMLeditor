@@ -130,7 +130,7 @@
 
   function decB64(b64){
     var clean=String(b64||'').replace(/\s+/g,'');
-    var bin=atob(clean);
+    var bin;try{bin=atob(clean);}catch(e){return '';}
     var b=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
     return new TextDecoder().decode(b);
@@ -252,7 +252,8 @@
     if(!meta||!meta.path){setStatus('Pilih file dulu');return;}
     var curEd=getEditor();
     if(curEd&&String(curEd.value||'').trim().length>0){
-      if(!window.confirm('Di editor masih ada kode. Lanjut Pull dan timpa isi editor dengan "'+meta.path+'"?')){
+      var okPull=await appConfirm({title:'Timpa Isi Editor?',message:'Di editor masih ada kode. Lanjut Pull dan timpa isi editor dengan "'+meta.path+'"?',okText:'Pull & Timpa',cancelText:'Batal',danger:true});
+      if(!okPull){
         setStatus('Pull dibatalkan');
         return;
       }
@@ -314,7 +315,10 @@
       var lp=ghState.lastPulled||{};
       var sameAsPulled=(lp.owner===owner&&lp.repo===repo&&lp.branch===br&&lp.path===p);
       var warnText=exists?('File sudah ada di GitHub dan akan ditimpa:\n'+owner+'/'+repo+' ('+br+') -> '+p+'\n\nLanjutkan Push?'):(!sameAsPulled?'File belum pernah di-pull dari lokasi ini:\n'+owner+'/'+repo+' ('+br+') -> '+p+'\n\nBuat/Push file ini ke GitHub?':'');
-      if(warnText&&!window.confirm(warnText)){setStatus('Push dibatalkan');return;}
+      if(warnText){
+        var okPush=await appConfirm({title:'Konfirmasi Push GitHub',message:warnText,okText:'Push',cancelText:'Batal',danger:true});
+        if(!okPush){setStatus('Push dibatalkan');return;}
+      }
       var body={message:msg,content:encB64(ed.value),branch:br};
       if(sha)body.sha=sha;
       var put=await fetch(api,{method:'PUT',headers:hdrs(true),body:JSON.stringify(body)});
@@ -571,7 +575,7 @@
 
     var defRepoUrl='https://github.com/randycamon40?tab=repositories';
     if(uInp&&!String(uInp.value||'').trim()){
-      uInp.value=defRepoUrl;
+      uInp.value='';
       uInp.dispatchEvent(new Event('input',{bubbles:true}));
     }
 
@@ -779,7 +783,7 @@ button{font-family:inherit}
 /* ---------- Textareas (kode) ---------- */
 #codeArea,#toolsCodeArea,.br-textarea{background:var(--panel-3);color:var(--code-green);border:none;font-family:var(--mono);font-size:var(--editor-font);line-height:1.65;outline:none;-webkit-appearance:none;tab-size:2}
 #codeArea,#toolsCodeArea{width:100%;display:block;padding:14px;min-height:200px;max-height:40vh;resize:vertical;transition:font-size .15s}
-#panel-home #codeArea{flex:1;min-height:0;max-height:none;resize:none;border-radius:0}
+#panel-home #codeArea{flex:1;min-height:0;max-height:none;resize:none;border-radius:0;overscroll-behavior:contain;touch-action:pan-y}
 #codeArea[readonly]{opacity:.82;cursor:not-allowed}
 #codeArea::placeholder,#toolsCodeArea::placeholder{color:var(--muted);opacity:.7;font-style:italic}
 ::selection{background:color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -1189,6 +1193,12 @@ body.preview-fs .app-header{display:none}
 .find-copy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .find-copy-btn{padding:9px 6px;border-radius:var(--r-sm);background:var(--panel-2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;transition:transform .1s,background .15s,border-color .15s}
 .find-copy-btn:active{transform:scale(.96);background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.app-confirm-msg{font-size:13px;line-height:1.55;color:var(--text);white-space:pre-line;margin-bottom:14px}
+.app-confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.app-confirm-btn{padding:8px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;transition:transform .1s,background .15s,border-color .15s}
+.app-confirm-btn:active{transform:scale(.97)}
+.app-confirm-btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.app-confirm-btn.danger{background:rgba(239,68,68,.16);color:#ef4444;border-color:rgba(239,68,68,.45)}
 </style>
 </head>
 <body>
@@ -2035,6 +2045,27 @@ teks baru"></textarea>
   </div>
 </div>
 
+<!-- duplikat findCopyModal dihapus -->
+<div class="find-modal" id="appConfirmModal" hidden style="z-index:10050">
+  <button class="find-modal-backdrop" id="appConfirmBackdrop" type="button" aria-label="Tutup"></button>
+  <div class="find-modal-box" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle">
+    <div class="find-modal-header">
+      <span class="find-modal-title" id="appConfirmTitle">Konfirmasi</span>
+      <button class="find-modal-close" id="appConfirmClose" type="button" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="app-confirm-msg" id="appConfirmMessage"></div>
+    <div class="app-confirm-actions">
+      <button class="app-confirm-btn" id="appConfirmCancel" type="button">Batal</button>
+      <button class="app-confirm-btn primary" id="appConfirmOk" type="button">Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ MINI LIVE PREVIEW FLOAT - SNAPSHOT VIEW ONLY ============ -->
 <div id="miniLiveFloat">
   <div class="ml-header" id="mlHeader">
@@ -2687,9 +2718,9 @@ var lastRenderedCode = null;
     }
   }
 
-  $('logClearBtn').addEventListener('click', function() {
+  $('logClearBtn').addEventListener('click', async function() {
     if (logEntries.length === 0) { showToast('Log sudah kosong', 'info'); return; }
-    if (confirm('Bersihkan semua log?')) {
+    if (await appConfirm({message:'Bersihkan semua log?', okText:'Bersihkan', danger:true})) {
       logEntries = [];
       renderLog();
       showToast('Log dibersihkan', 'success');
@@ -2827,6 +2858,50 @@ var lastRenderedCode = null;
       copyToClipboard(snippet, 'Tersalin ' + snippet.length + ' karakter');
     });
   })();
+
+  window.appConfirm = function(opts) {
+    var cfg = (typeof opts === 'string') ? { message: opts } : (opts || {});
+    var modal = $('appConfirmModal');
+    var titleEl = $('appConfirmTitle');
+    var msgEl = $('appConfirmMessage');
+    var okBtn = $('appConfirmOk');
+    var cancelBtn = $('appConfirmCancel');
+    var closeBtn = $('appConfirmClose');
+    var backdrop = $('appConfirmBackdrop');
+
+    return new Promise(function(resolve) {
+      if (!modal || !msgEl || !okBtn || !cancelBtn) {
+        resolve(false);
+        return;
+      }
+      var settled = false;
+      function finish(val) {
+        if (settled) return;
+        settled = true;
+        modal.hidden = true;
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        if (closeBtn) closeBtn.removeEventListener('click', onCancel);
+        if (backdrop) backdrop.removeEventListener('click', onCancel);
+        resolve(Boolean(val));
+      }
+      function onOk() { finish(true); }
+      function onCancel() { finish(false); }
+
+      if (titleEl) titleEl.textContent = cfg.title || 'Konfirmasi';
+      msgEl.textContent = cfg.message || '';
+      okBtn.textContent = cfg.okText || 'Lanjutkan';
+      cancelBtn.textContent = cfg.cancelText || 'Batal';
+      okBtn.className = 'app-confirm-btn ' + (cfg.danger ? 'danger' : 'primary');
+
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      if (closeBtn) closeBtn.addEventListener('click', onCancel);
+      if (backdrop) backdrop.addEventListener('click', onCancel);
+
+      modal.hidden = false;
+    });
+  };
 
   /* ============ FONT SIZE DROPDOWN ============ */
   (function() {
@@ -2999,9 +3074,9 @@ var lastRenderedCode = null;
     log('Prompt ' + (_peTarget === 'find' ? 'Find' : 'Batch') + ' disimpan (' + v.length + ' char)', 'success');
     closePromptEditor();
   });
-  if (promptEditorReset) promptEditorReset.addEventListener('click', function() {
+  if (promptEditorReset) promptEditorReset.addEventListener('click', async function() {
     if (!_peDefault) return;
-    if (!confirm('Kembalikan ke prompt default?\nPerubahan yang belum disimpan akan hilang.')) return;
+    if (!await appConfirm({message:'Kembalikan ke prompt default?\nPerubahan yang belum disimpan akan hilang.', okText:'Kembalikan', danger:true})) return;
     promptEditorInput.value = _peDefault;
     showToast('Direset ke default — tap Simpan untuk menyimpan', 'info');
   });
@@ -3381,8 +3456,8 @@ if (searchOpts.regex && !isRegexValid(find, searchOpts)) {
   function scrollToActivePreviewItem() {
     var item = findPreviewBody.querySelector('.find-preview-item.active');
     if (item && item.scrollIntoView) {
-      try { item.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-      catch (e) { item.scrollIntoView(); }
+      try { var b = findPreviewBody; var r = item.getBoundingClientRect(); var br = b.getBoundingClientRect(); if (r.top < br.top) b.scrollTop += r.top - br.top; else if (r.bottom > br.bottom) b.scrollTop += r.bottom - br.bottom; }
+      catch (e) {}
     }
   }
 
@@ -3721,8 +3796,8 @@ if (matchInfoTimer) clearTimeout(matchInfoTimer);
     }
   }
 
-  $('clearFileBtn').addEventListener('click', function() {
-    if (confirm('Lupakan file "' + currentFilename + '"?\nKode tetap disimpan.')) {
+  $('clearFileBtn').addEventListener('click', async function() {
+    if (await appConfirm({message:'Lupakan file "' + currentFilename + '"?\nKode tetap disimpan.', okText:'Lupakan', danger:true})) {
       currentFilename = '';
       safeRemove(STORAGE_FILENAME);
       updateFilenameUI();
@@ -3930,7 +4005,7 @@ if (matchInfoTimer) clearTimeout(matchInfoTimer);
 window.addEventListener('pagehide', function() { flushHistoryTimer(); saveCode(); });
 
 /* ============ SYNC ANTAR TAB ============ */
-window.addEventListener('storage', function(e) {
+window.addEventListener('storage', async function(e) {
   if (!e.key) return;
   if (e.key === STORAGE_CODE) {
     var newCode = e.newValue || '';
@@ -3939,7 +4014,7 @@ window.addEventListener('storage', function(e) {
       showToast('Kode diubah di tab lain — tap Refresh Preview', 'warn', 4000);
       return;
     }
-    if (confirm('Kode diubah di tab lain.\nMuat versi terbaru? (editan di tab ini akan hilang)')) {
+    if (await appConfirm({message:'Kode diubah di tab lain.\nMuat versi terbaru? (editan di tab ini akan hilang)', okText:'Muat Terbaru', danger:true})) {
       codeArea.value = newCode;
       updateStats();
       resetMatchNav();
@@ -4015,7 +4090,7 @@ window.addEventListener('storage', function(e) {
       }
     }
 
-    if (document.activeElement !== codeArea) codeArea.focus();
+    if (document.activeElement !== codeArea) { try { codeArea.focus({preventScroll:true}); } catch(e) { codeArea.focus(); } }
 var applySel = function() {
       try {
         if (inSelect) {
@@ -4405,7 +4480,7 @@ if (tab === 'tools') {
     quickFindIndex = idx;
     var m = quickFindMatches[idx];
     try {
-      if (focusCode) codeArea.focus();
+      if (focusCode) { try { codeArea.focus({preventScroll:true}); } catch(e) { codeArea.focus(); } }
       codeArea.setSelectionRange(m.start, m.end);
     } catch (e) {}
     scrollTextareaToMatch(m.start);
@@ -4929,7 +5004,7 @@ if (tab === 'tools') {
     }
     if (forgetBtn) {
       forgetBtn.addEventListener('click', async function(){
-        if (!confirm('Hapus folder custom?\nSave akan kembali ke Download.')) return;
+        if (!await appConfirm({message:'Hapus folder custom?\nSave akan kembali ke Download.', okText:'Hapus', danger:true})) return;
         await idbDeleteCustomFolder();
         try { localStorage.removeItem('hp_folder_name'); } catch(e){}
         await updateFolderStatusUI();
@@ -5376,9 +5451,9 @@ if (tab === 'tools') {
     });
   })();
 
-  $('clearBtn').addEventListener('click', function() {
+  $('clearBtn').addEventListener('click', async function() {
     if (!codeArea.value) { showToast('Kotak sudah kosong', 'info'); return; }
-    if (confirm('Hapus semua kode HTML?\nFile yang di-import tetap diingat.')) {
+    if (await appConfirm({message:'Hapus semua kode HTML?\nFile yang di-import tetap diingat.', okText:'Hapus', danger:true})) {
       codeArea.value = '';
       safeRemove(STORAGE_CODE);
       updateStats();
@@ -5481,7 +5556,7 @@ if (tab === 'tools') {
 
   /* ============ FORCE UPDATE (PWA cache clear) ============ */
   $('forceUpdateBtn').addEventListener('click', async function() {
-    if (!confirm('Force Update?\n\nAkan:\n• Hapus cache aplikasi\n• Unregister service worker\n• Muat ulang halaman\n\nKode, Vault, tema, dan pengaturan TIDAK terhapus.\n\nLanjutkan?')) return;
+    if (!await appConfirm({message:'Force Update?\n\nAkan:\n• Hapus cache aplikasi\n• Unregister service worker\n• Muat ulang halaman\n\nKode, Vault, tema, dan pengaturan TIDAK terhapus.\n\nLanjutkan?', okText:'Lanjutkan', danger:true})) return;
     var btn = $('forceUpdateBtn');
     if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
     showToast('Membersihkan cache...', 'info', 1500);
@@ -5885,9 +5960,9 @@ if (tab === 'tools') {
     showToast('📊 Stats: ' + lines + ' baris · ' + formatSize(bytes), 'info', 3000);
   });
 
-  $('resetToolsBtn').addEventListener('click', function() {
+  $('resetToolsBtn').addEventListener('click', async function() {
     if (!codeArea.value.trim()) { showToast('Editor utama kosong', 'warn'); return; }
-    if (!confirm('Muat ulang kode dari editor utama?\nPerubahan di kotak ini akan hilang.')) return;
+    if (!await appConfirm({message:'Muat ulang kode dari editor utama?\nPerubahan di kotak ini akan hilang.', okText:'Muat Ulang', danger:true})) return;
     toolsCodeArea.value = codeArea.value;
     updateToolsStats();
     safeSet(STORAGE_TOOLS_CODE, toolsCodeArea.value);
@@ -5905,9 +5980,9 @@ if (tab === 'tools') {
     log('Tools: kode dimuat dari editor utama', 'info');
   });
 
-  $('pushToEditorBtn').addEventListener('click', function() {
+  $('pushToEditorBtn').addEventListener('click', async function() {
     if (!toolsCodeArea.value.trim()) { showToast('Kotak alat kosong', 'warn'); return; }
-    if (!confirm('Kirim kode dari kotak alat ke editor utama?\nKode editor utama akan ditimpa.')) return;
+    if (!await appConfirm({message:'Kirim kode dari kotak alat ke editor utama?\nKode editor utama akan ditimpa.', okText:'Kirim', danger:true})) return;
     codeArea.value = toolsCodeArea.value;
     saveCode();
     updateStats();
@@ -5937,9 +6012,9 @@ if (tab === 'tools') {
     }
   });
 
-  $('clearToolsBtn').addEventListener('click', function() {
+  $('clearToolsBtn').addEventListener('click', async function() {
     if (!toolsCodeArea.value) { showToast('Kotak alat sudah kosong', 'info'); return; }
-    if (confirm('Hapus semua kode di kotak alat?')) {
+    if (await appConfirm({message:'Hapus semua kode di kotak alat?', okText:'Hapus', danger:true})) {
       toolsCodeArea.value = '';
       updateToolsStats();
       safeRemove(STORAGE_TOOLS_CODE);
@@ -6159,7 +6234,7 @@ for (var i = 0; i < pairs.length; i++) {
   }
 }
 
-function applyBatch() {
+async function applyBatch() {
   if (!batchInput) return;
   var raw = batchInput.value;
   if (!raw.trim()) { showToast('Paste dulu hasil AI-nya', 'warn'); return; }
@@ -6177,7 +6252,7 @@ function applyBatch() {
 
   var confirmMsg = 'Terapkan ' + valid.length + ' perubahan ke kode?';
   if (invalid > 0) confirmMsg += '\n\n⚠️ ' + invalid + ' blok dilewati (tidak lengkap)';
-  if (!confirm(confirmMsg)) return;
+  if (!await appConfirm({message:confirmMsg, okText:'Terapkan', danger:true})) return;
 
   if (batchApplyBtn) batchApplyBtn.disabled = true;
   var applied = 0;
@@ -6325,7 +6400,7 @@ batchInput.focus();
     }
   }
 
-  function navApplyFn(){
+  async function navApplyFn(){
     if (!navInput) return;
     var raw = navInput.value;
     if (!raw.trim()) { showToast('Paste dulu hasil AI-nya', 'warn'); return; }
@@ -6341,7 +6416,7 @@ batchInput.focus();
     if (valid.length === 0) { showToast('Semua blok tidak lengkap', 'error'); navUpdateStatus('❌ Semua blok tidak lengkap', 'error'); return; }
     var confirmMsg = 'Terapkan ' + valid.length + ' perubahan ke kode?';
     if (invalid > 0) confirmMsg += '\n\n⚠️ ' + invalid + ' blok dilewati (tidak lengkap)';
-    if (!confirm(confirmMsg)) return;
+    if (!await appConfirm({message:confirmMsg, okText:'Terapkan', danger:true})) return;
     if (navApply) navApply.disabled = true;
     var applied = 0;
     var notFound = 0;
@@ -6743,7 +6818,7 @@ nav.remove();
     }
     async function openFile(id) {
       var n = node(id); if (!n) return;
-      if (codeArea.value.trim() && codeArea.value !== lastSaved && !confirm('Editor berisi kode yang belum tersimpan di Vault.\nGanti dengan "' + n.name + '"?')) return;
+      if (codeArea.value.trim() && codeArea.value !== lastSaved && !await appConfirm({message:'Editor berisi kode yang belum tersimpan di Vault.\nGanti dengan "' + n.name + '"?', okText:'Ganti', danger:true})) return;
       var b = await get('blobs', id), c = b ? b.content : '';
       codeArea.value = c; saveCode(); updateStats(); resetMatchNav(); updateMatchInfo(); resetHistory();
       currentFilename = n.name; safeSet(STORAGE_FILENAME, n.name); updateFilenameUI();
@@ -6867,7 +6942,7 @@ nav.remove();
       try {
         var d = JSON.parse(await new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsText(file); }));
         if (!d || !Array.isArray(d.nodes) || !Array.isArray(d.blobs)) throw 0;
-        if (!confirm('Gabungkan ' + d.nodes.length + ' item dari backup ke Vault?\n(Item dengan ID sama akan ditimpa)')) return;
+        if (!await appConfirm({message:'Gabungkan ' + d.nodes.length + ' item dari backup ke Vault?\n(Item dengan ID sama akan ditimpa)', okText:'Gabungkan', danger:true})) return;
         for (var i = 0; i < d.nodes.length; i++) await put('nodes', d.nodes[i]);
         for (var j = 0; j < d.blobs.length; j++) await put('blobs', d.blobs[j]);
         await reload(); render(); paintActive(); showToast('Backup Vault dipulihkan', 'success');
@@ -6885,14 +6960,14 @@ nav.remove();
     }
     function actions(n) {
       var it = [];
-      if (n.del) it = [{ t: '↩ Pulihkan', f: function () { trash(n, false); } }, { t: '✕ Hapus permanen', c: 'danger', f: function () { if (confirm('Hapus permanen "' + n.name + '"?')) purge(desc(n.id)); } }];
+      if (n.del) it = [{ t: '↩ Pulihkan', f: function () { trash(n, false); } }, { t: '✕ Hapus permanen', c: 'danger', f: async function () { if (await appConfirm({message:'Hapus permanen "' + n.name + '"?', okText:'Hapus', danger:true})) purge(desc(n.id)); } }];
       else {
         if (n.type === 'file') it.push({ t: '📝 Buka di editor', f: function () { openFile(n.id); } });
         else it.push({ t: '📂 Buka folder', f: function () { cd(n.id); } });
         if (n.type === 'file') it.push({ t: '🕘 Riwayat versi', f: function () { history(n); } }, { t: n.fav ? '☆ Hapus dari favorit' : '★ Jadikan favorit', f: async function () { n.fav = !n.fav; await put('nodes', n); render(); } });
         it.push({ t: '✏ Ganti nama', f: function () { rename(n); } }, { t: '📁 Pindahkan', f: function () { move(n); } });
         if (n.type === 'file') it.push({ t: '⧉ Duplikat', f: function () { dup(n); } }, { t: '📤 Bagikan', f: function () { shareFile(n); } }, { t: '⬇ Ekspor ke file', f: function () { exportFile(n); } });
-        it.push({ t: '🗑 Pindah ke Sampah', c: 'danger', f: function () { if (n.type === 'file' || confirm('Folder "' + n.name + '" beserta isinya dipindah ke Sampah?')) trash(n, true); } });
+        it.push({ t: '🗑 Pindah ke Sampah', c: 'danger', f: async function () { if (n.type === 'file' || await appConfirm({message:'Folder "' + n.name + '" beserta isinya dipindah ke Sampah?', okText:'Pindah', danger:true})) trash(n, true); } });
       }
       sheet(n.name, it);
     }
@@ -6905,7 +6980,7 @@ nav.remove();
         { t: '🛡 Minta penyimpanan persisten', f: async function () {
           try { var ok = navigator.storage && await navigator.storage.persist(); showToast(ok ? 'Penyimpanan persisten aktif' : 'Browser tidak memberi izin persisten', ok ? 'success' : 'warn'); } catch (e) { showToast('Tidak didukung', 'warn'); }
         } },
-        { t: '🧹 Kosongkan Sampah', c: 'danger', f: function () { var d = N.filter(function (n) { return n.del; }); if (!d.length) return showToast('Sampah kosong', 'info'); if (confirm('Hapus permanen ' + d.length + ' item di Sampah?')) purge(d.map(function (n) { return n.id; })); } }
+        { t: '🧹 Kosongkan Sampah', c: 'danger', f: async function () { var d = N.filter(function (n) { return n.del; }); if (!d.length) return showToast('Sampah kosong', 'info'); if (await appConfirm({message:'Hapus permanen ' + d.length + ' item di Sampah?', okText:'Hapus', danger:true})) purge(d.map(function (n) { return n.id; })); } }
       ]);
     }
     function cd(id) { cwd = id; view = 'all'; q = ''; $('vtSearch').value = ''; render(); }
@@ -7076,19 +7151,19 @@ nav.remove();
     b.querySelector('.tpl-ic').textContent = t.ic;
     b.querySelector('b').textContent = t.name;
     b.querySelector('small').textContent = t.desc;
-    b.addEventListener('click', function () {
+    b.addEventListener('click', async function () {
       if (locked()) return;
-      if (code.value.trim() && !confirm('Ganti kode di editor dengan template "' + t.name + '"?')) return;
+      if (code.value.trim() && !await appConfirm({message:'Ganti kode di editor dengan template "' + t.name + '"?', okText:'Ganti', danger:true})) return;
       code.value = t.code; fire(); closeStudio();
       note('Template "' + t.name + '" dimuat.', 'success');
     });
-    list.appendChild(b);
+    if(list)list.appendChild(b);
   });
 
   /* 3) Lompat ke baris */
   var gi = document.getElementById('gotoInput'), gn = document.getElementById('gotoNote');
   function total() { return code.value.split('\n').length; }
-  studio.addEventListener('transitionend', function () {});
+  // transitionend kosong dihapus
   document.getElementById('studioBtn').addEventListener('click', function () { gn.textContent = 'Total ' + total() + ' baris.'; });
   function go() {
     var n = parseInt(gi.value, 10), lines = code.value.split('\n');
@@ -7119,12 +7194,12 @@ nav.remove();
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'sw'; b.style.background = c; b.setAttribute('data-c', c); b.setAttribute('aria-label', 'Aksen ' + c);
     b.addEventListener('click', function () { try { localStorage.setItem(KEY, c); } catch (e) {} apply(c); });
-    sw.appendChild(b);
+    if(sw)sw.appendChild(b);
   });
   var rs = document.createElement('button');
   rs.type = 'button'; rs.className = 'sw reset'; rs.textContent = '↺'; rs.setAttribute('data-c', ''); rs.setAttribute('aria-label', 'Kembali ke warna tema');
   rs.addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) {} apply(''); });
-  sw.appendChild(rs);
+  if(sw)sw.appendChild(rs);
   var saved = ''; try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
   apply(saved);
 })();
