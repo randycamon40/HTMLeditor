@@ -6796,8 +6796,8 @@ nav.remove();
     function paintActive() {
       var n = act ? node(act) : null, el = $('vtActive');
       if (n && !n.del) el.innerHTML = '🔗 Terhubung: <b>' + escapeHtml(path(n.id)) + '</b><br>Tersimpan ' + fmt(n.updated) + ' · ' + formatSize(n.size) +
-        ' · autosave ' + (safeGet('hp_vault_auto', '0') === '1' ? 'ON' : 'OFF (Manual)') + ' <span class="vt-x" id="vtUnlink">Lepas</span>';
-      else { if (act && N.length) link(null); el.innerHTML = 'Belum terhubung ke file Vault.<br>Tap <b>Simpan ke Vault</b> untuk membuat file & mengaktifkan autosave.'; }
+        ' <span class="vt-x" id="vtUnlink">Lepas</span>';
+      else { if (act && N.length) link(null); el.innerHTML = 'Belum terhubung ke file Vault.<br>Tap <b>Simpan ke Vault</b> untuk membuat file.'; }
       var b = $('vtBadge'); if (b) b.hidden = !(n && !n.del);
       var u = $('vtUnlink'); if (u) u.onclick = function () { link(null); showToast('Tautan Vault dilepas', 'info'); render(); };
     }
@@ -7013,9 +7013,7 @@ nav.remove();
       sheet(n.name, it);
     }
     function more() {
-      var auto = safeGet('hp_vault_auto', '0') === '1';
       sheet('Menu Vault', [
-        { t: (auto ? '⏸ Matikan' : '▶ Nyalakan') + ' autosave ke Vault', f: function () { safeSet('hp_vault_auto', auto ? '0' : '1'); paintActive(); } },
         { t: '⬇ Backup seluruh Vault (JSON)', f: backup },
         { t: '⬆ Restore backup Vault', f: function () { $('vtRestore').click(); } },
         { t: '🛡 Minta penyimpanan persisten', f: async function () {
@@ -7119,13 +7117,7 @@ nav.remove();
     var fi = $('clearFileBtn'); var bd = document.createElement('span'); bd.id = 'vtBadge'; bd.hidden = true; bd.textContent = '🗄 Vault'; bd.style.cssText = 'font-size:11px;opacity:.85;flex-shrink:0';
     if (fi && fi.parentNode) fi.parentNode.insertBefore(bd, fi);
 
-    /* Autosave Vault dimatikan (simpan manual); set hp_vault_auto ke '1' jika ingin aktifkan kembali */
-    setInterval(async function () {
-      if (!DB || busy || !act || safeGet('hp_vault_auto', '0') !== '1') return;
-      var n = node(act); if (!n || n.del || lastSaved === null || codeArea.value === lastSaved || !codeArea.value.trim()) return;
-      busy = true; try { await saveActive(true); } catch (e) {} busy = false;
-    }, 3000);
-    document.addEventListener('visibilitychange', function () { if (document.hidden && DB && act && safeGet('hp_vault_auto', '0') === '1' && lastSaved !== null && codeArea.value !== lastSaved && codeArea.value.trim()) saveActive(true); });
+    /* Vault: simpan manual saja */
 
     open().then(reload).then(function () {
       if (act && node(act)) { get('blobs', act).then(function (b) { lastSaved = b ? b.content : null; }); }
