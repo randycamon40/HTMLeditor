@@ -854,23 +854,9 @@
 .menu-item.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 
 body.qf-active .symbar, body.qf-active .arrow-nav {display:none !important;}
-
 body.qf-active #panel-home .code-row-1, body.qf-active #panel-home .code-row-2 {display:none !important;}
-
 body.qf-active .file-info {display:none !important;}
-
 body.qf-active .code-header {padding:6px 12px !important;}
-
-body.qf-active #codeArea {padding-bottom:60vh !important;}
-
-body.qf-active .symbar, body.qf-active .arrow-nav {display:none !important;}
-
-body.qf-active #panel-home .code-row-1, body.qf-active #panel-home .code-row-2 {display:none !important;}
-
-body.qf-active .file-info {display:none !important;}
-
-body.qf-active .code-header {padding:6px 12px !important;}
-
 body.qf-active #codeArea {padding-bottom:60vh !important;}
 
 
@@ -1002,7 +988,11 @@ body.qf-active #codeArea {padding-bottom:60vh !important;}
 
 
 
-.vt-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:10px;word-break:break-word}
+.vt-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:10px;word-break:break-word;border-left:3px solid var(--accent)}
+.vt-proj-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.vt-proj-bar select{flex:1;min-width:0}
+.vt-meta-strip{display:flex;flex-wrap:wrap;gap:6px;font:11px var(--mono);color:var(--muted);margin-bottom:8px}
+.vt-pill{padding:2px 8px;border:1px solid var(--border);background:var(--panel-2)}
 
 .vt-card b{color:var(--accent)}
 .vt-card .vt-x{color:var(--danger);font-weight:700;cursor:pointer;margin-left:6px}
@@ -1247,7 +1237,7 @@ button,input,select,textarea,.field-input{border-radius:0!important}
 #viewB{flex:1;overflow:auto;padding:10px}.vimg{display:block;max-width:100%;margin:0 auto 10px}.vframe{width:100%;height:100%;border:0;background:#fff}
 .df{font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.df.add{background:#0f3d2a;color:#b6ffd9}.df.del{background:#4a1222;color:#ffd0da}
 </style>
-<style>.studio-sheet{padding:14px 16px 24px}</style></head>
+<style>.studio-sheet{padding:14px 16px 24px}.run-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.run-mode-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;background:var(--panel-2);border:1px solid var(--border);color:var(--text);text-align:left}.run-mode-card.active{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}.run-mode-card b{font:700 12px var(--mono);color:var(--accent)}.run-mode-card small{font-size:11px;color:var(--muted);line-height:1.35}</style></head>
 <body>
 
 <header class="app-header">
@@ -1874,33 +1864,91 @@ teks baru"></textarea>
   </section>
 
 
-  <!-- ============ VAULT (IndexedDB) ============ -->
+  <!-- ============ VAULT PROJEK (REDESIGN) ============ -->
   <section class="tab-panel" id="panel-vault" hidden>
-    <div class="section-label">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"></path><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"></path></svg>
-      Vault Proyek
+    <style>
+      .vhub{display:flex;flex-direction:column;gap:10px}
+      .vhub-hero{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--accent);padding:12px;display:flex;flex-direction:column;gap:8px}
+      .vhub-top{display:flex;gap:8px;align-items:center}
+      .vhub-top select{flex:1;min-width:0;font-family:var(--mono);font-size:12px}
+      .vhub-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:11px var(--mono);color:var(--muted)}
+      .vhub-tag{padding:2px 8px;border:1px solid var(--border);background:var(--panel-3)}
+      .vhub-tag.hot{border-color:var(--hot);color:var(--hot)}
+      .vhub-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+      .vhub-actions button{min-height:38px;padding:0 8px;font-size:12px;white-space:nowrap}
+      .vhub-toolbar{display:flex;gap:6px;align-items:center}
+      .vhub-toolbar input{flex:1;min-width:0;min-height:38px}
+      .vhub-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+      .vhub-tabs button{min-height:34px;font:700 11px var(--mono);text-transform:uppercase;background:var(--panel)}
+      .vhub-tabs button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+      .vhub-crumbs{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+      .vhub-crumbs button{min-height:30px;padding:0 10px;font:11px var(--mono);white-space:nowrap;background:var(--panel-2)}
+      .vhub-crumbs button:last-child{border-color:var(--accent);color:var(--accent)}
+      .vhub-tree{background:var(--panel);border:1px solid var(--border);min-height:180px}
+      .vhub-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid var(--border)}
+      .vhub-row:last-child{border-bottom:0}
+      .vhub-row.active{background:color-mix(in srgb,var(--accent) 12%,var(--panel));box-shadow:inset 3px 0 var(--accent)}
+      .vhub-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+      .vhub-name{font:600 13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .vhub-sub{font:11px var(--mono);color:var(--muted)}
+      .vhub-ops{display:flex;gap:4px}
+      .vhub-ops button{min-width:34px;min-height:34px;padding:0;font-size:12px}
+      .vhub-bulk{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel-2);border:1px solid var(--hot);padding:8px}
+      .vhub-bulk span{flex:1;font:700 11px var(--mono);color:var(--hot)}
+      .vhub-foot{display:flex;justify-content:space-between;gap:8px;font:11px var(--mono);color:var(--muted)}
+    </style>
+
+    <div class="vhub">
+      <div class="vhub-hero">
+        <div class="vhub-top">
+          <select id="vhProjSel" aria-label="Pilih Projek"></select>
+          <button class="primary" id="vhProjNew" type="button">+ Projek</button>
+          <button id="vhProjMenu" type="button">⋯</button>
+        </div>
+        <div class="vhub-meta">
+          <span class="vhub-tag" id="vhActiveFile">index.html</span>
+          <span class="vhub-tag" id="vhDirtyBadge">SYNC</span>
+          <span class="vhub-tag" id="vhCounts">0 file · 0 folder</span>
+        </div>
+      </div>
+
+      <div class="vhub-actions">
+        <button class="primary" id="vhSaveBtn" type="button">Simpan</button>
+        <button id="vhNewFileBtn" type="button">+ File</button>
+        <button id="vhNewDirBtn" type="button">+ Folder</button>
+        <button id="vhImportBtn" type="button">Import</button>
+      </div>
+
+      <div class="vhub-toolbar">
+        <input id="vhSearch" type="search" placeholder="Filter nama file/folder..." autocomplete="off" spellcheck="false">
+        <button id="vhSelectToggle" type="button">Pilih</button>
+        <button id="vhOpenTree" type="button">Tree</button>
+      </div>
+
+      <div class="vhub-tabs" id="vhTabs">
+        <button data-v="all" class="on" type="button">Semua</button>
+        <button data-v="fav" type="button">Favorit</button>
+        <button data-v="trash" type="button">Sampah</button>
+      </div>
+
+      <div class="vhub-crumbs" id="vhCrumbs"></div>
+      <div class="vhub-tree" id="vhTree"></div>
+
+      <div class="vhub-bulk" id="vhBulk" hidden>
+        <span id="vhBulkCount">0 dipilih</span>
+        <button id="vhBulkFav" type="button">★</button>
+        <button id="vhBulkExport" type="button">JSON</button>
+        <button class="danger" id="vhBulkDel" type="button">Hapus</button>
+      </div>
+
+      <div class="vhub-foot">
+        <span id="vhStatus">IndexedDB siap</span>
+        <span id="vhQuota">0 KB</span>
+      </div>
     </div>
-    <div class="vt-card" id="vtActive"></div>
-    <div class="actions-row">
-      <button class="btn small primary" id="vtSave" type="button">💾 Simpan ke Vault</button>
-      <button class="btn small" id="vtSaveAs" type="button">📄 Simpan Sebagai</button>
-    </div>
-    <div class="vt-crumbs" id="vtCrumbs"></div>
-    <div class="vt-bar">
-      <input class="field-input" id="vtSearch" type="search" placeholder="Cari nama file/folder..." autocomplete="off" spellcheck="false">
-      <button class="mini-btn" id="vtNewFolder" type="button" title="Folder baru">📁+</button>
-      <button class="mini-btn" id="vtImport" type="button" title="Import file ke Vault">⬆</button>
-      <button class="mini-btn" id="vtMore" type="button" title="Lainnya">⋯</button>
-    </div>
-    <div class="vt-seg" id="vtSeg">
-      <button data-v="all" class="on" type="button">Semua</button>
-      <button data-v="fav" type="button">★ Favorit</button>
-      <button data-v="trash" type="button">🗑 Sampah</button>
-    </div>
-    <div class="vt-list" id="vtList"></div>
-    <div class="hint" id="vtStat">—</div>
-    <input type="file" id="vtFile" accept=".html,.htm,.txt,text/html" multiple hidden>
-    <input type="file" id="vtRestore" accept=".json,application/json" hidden>
+
+    <input type="file" id="vhFileInput" accept=".html,.htm,.css,.js,.json,.svg,.txt,text/*" multiple hidden>
+    <input type="file" id="vhRestoreInput" accept=".json,application/json" hidden>
   </section>
 
 <section class="tab-panel" id="panel-repo" hidden>
@@ -2107,6 +2155,33 @@ teks baru"></textarea>
 </div>
 
 <!-- duplikat findCopyModal dihapus -->
+<div class="find-modal" id="runModeModal" hidden style="z-index:10045">
+  <button class="find-modal-backdrop" id="runModeBackdrop" type="button" aria-label="Tutup"></button>
+  <div class="find-modal-box" role="dialog" aria-modal="true" aria-label="Pilih Mode RUN">
+    <div class="find-modal-header">
+      <span class="find-modal-title">Mode RUN Preview</span>
+      <button class="find-modal-close" id="runModeClose" type="button" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="run-mode-grid">
+      <button class="run-mode-card" id="runModeSandboxBtn" type="button">
+        <b>SANDBOX</b>
+        <small>Aman & instan langsung dari isi editor (offline).</small>
+      </button>
+      <button class="run-mode-card" id="runModeLocalBtn" type="button">
+        <b>SERVER LOKAL</b>
+        <small>Muat dari URL server lokal (Termux / Live Server).</small>
+      </button>
+    </div>
+    <input id="runLocalUrlInput" class="gh-ctrl" type="text" placeholder="http://127.0.0.1:8080" autocomplete="off">
+    <div class="find-modal-row">
+      <button class="gh-btn gh-flex" id="runCopyLocalUrlBtn" type="button">Salin URL</button>
+      <button class="gh-btn primary gh-flex" id="runLaunchNowBtn" type="button">Jalankan Sekarang</button>
+    </div>
+  </div>
+</div>
+
 <div class="find-modal" id="appConfirmModal" hidden style="z-index:10050">
   <button class="find-modal-backdrop" id="appConfirmBackdrop" type="button" aria-label="Tutup"></button>
   <div class="find-modal-box" role="dialog" aria-modal="true" aria-labelledby="appConfirmTitle">
@@ -2287,6 +2362,77 @@ window.addEventListener('error', function(ev) {
 window.addEventListener('unhandledrejection', function(ev) {
   console.error('PROMISE ERROR:', ev.reason);
 });
+(function(){
+  var RUN_MODE_KEY = 'hp_run_mode';
+  var RUN_URL_KEY = 'hp_run_local_url';
+  function getRunMode(){ try { return localStorage.getItem(RUN_MODE_KEY) || 'sandbox'; } catch(e){ return 'sandbox'; } }
+  function getRunUrl(){ try { return localStorage.getItem(RUN_URL_KEY) || 'http://127.0.0.1:8080'; } catch(e){ return 'http://127.0.0.1:8080'; } }
+  function initRunModeModal(){
+    var modal = document.getElementById('runModeModal');
+    var bd = document.getElementById('runModeBackdrop');
+    var cls = document.getElementById('runModeClose');
+    var sBtn = document.getElementById('runModeSandboxBtn');
+    var lBtn = document.getElementById('runModeLocalBtn');
+    var urlInp = document.getElementById('runLocalUrlInput');
+    var copyBtn = document.getElementById('runCopyLocalUrlBtn');
+    var launchBtn = document.getElementById('runLaunchNowBtn');
+    var frame = document.getElementById('previewFrame');
+    if(!modal || !sBtn || !lBtn || !urlInp) return;
+
+    function syncUI(){
+      var m = getRunMode();
+      sBtn.classList.toggle('active', m === 'sandbox');
+      lBtn.classList.toggle('active', m === 'local');
+      urlInp.value = getRunUrl();
+      urlInp.disabled = (m !== 'local');
+      urlInp.style.opacity = (m === 'local') ? '1' : '0.5';
+    }
+    function close(){ modal.hidden = true; }
+    window.openRunModeModal = function(){ syncUI(); modal.hidden = false; };
+    window.getPreferredRunTarget = function(){
+      var m = getRunMode();
+      var u = (urlInp.value || getRunUrl()).trim();
+      return (m === 'local' && /^https?:\/\//i.test(u)) ? { mode: 'local', url: u } : { mode: 'sandbox', url: '' };
+    };
+
+    sBtn.addEventListener('click', function(){ try { localStorage.setItem(RUN_MODE_KEY, 'sandbox'); } catch(e){} syncUI(); });
+    lBtn.addEventListener('click', function(){ try { localStorage.setItem(RUN_MODE_KEY, 'local'); } catch(e){} syncUI(); urlInp.focus(); });
+    urlInp.addEventListener('input', function(){ try { localStorage.setItem(RUN_URL_KEY, urlInp.value.trim()); } catch(e){} });
+    if(copyBtn) copyBtn.addEventListener('click', function(){
+      var u = (urlInp.value || getRunUrl()).trim();
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).catch(function(){});
+    });
+    if(launchBtn) launchBtn.addEventListener('click', function(){
+      var tgt = window.getPreferredRunTarget();
+      close();
+      if(tgt.mode === 'local' && frame){
+        frame.removeAttribute('srcdoc');
+        frame.src = tgt.url;
+      } else {
+        var refBtn = document.getElementById('refreshBtn');
+        if(refBtn) refBtn.click();
+      }
+      var pNav = document.querySelector('#nav button[data-k="preview"]');
+      if(pNav) pNav.click();
+    });
+    if(bd) bd.addEventListener('click', close);
+    if(cls) cls.addEventListener('click', close);
+
+    document.addEventListener('click', function(ev){
+      var rb = ev.target && ev.target.closest ? ev.target.closest('#runBtn') : null;
+      if(!rb) return;
+      if(ev.shiftKey){
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.openRunModeModal();
+      }
+    }, true);
+
+    syncUI();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initRunModeModal);
+  else initRunModeModal();
+})();
 (function() {
   'use strict';
 
@@ -2749,6 +2895,431 @@ var lastRenderedCode = null;
   $('themeBtn').addEventListener('click', function() {
     openThemePicker();
   });
+
+  (function initVaultHub() {
+    var DB_NAME = 'hp_vault_hub_v1';
+    var STORE = 'nodes';
+    var KEY_PROJ = 'hp_vh_proj';
+    var KEY_PROJ_LIST = 'hp_vh_projs';
+
+    var projSel = $('vhProjSel');
+    var treeEl = $('vhTree');
+    var crumbsEl = $('vhCrumbs');
+    var searchEl = $('vhSearch');
+    var bulkEl = $('vhBulk');
+    var chip = $('pjChip');
+    if (!projSel || !treeEl) return;
+
+    var db = null;
+    var state = {
+      projectId: 'default',
+      dir: '',
+      view: 'all',
+      query: '',
+      activePath: 'index.html',
+      dirty: false,
+      selectMode: false,
+      selected: {},
+      nodes: []
+    };
+
+    function loadProjects() {
+      try {
+        var raw = localStorage.getItem(KEY_PROJ_LIST);
+        var arr = raw ? JSON.parse(raw) : null;
+        if (!Array.isArray(arr) || !arr.length) arr = [{ id: 'default', name: 'default-workspace' }];
+        return arr;
+      } catch (e) { return [{ id: 'default', name: 'default-workspace' }]; }
+    }
+    function saveProjects(arr) { try { localStorage.setItem(KEY_PROJ_LIST, JSON.stringify(arr)); } catch (e) {} }
+    function currentProject() {
+      var list = loadProjects();
+      var id = localStorage.getItem(KEY_PROJ) || state.projectId || 'default';
+      var found = list.find(function(p) { return p.id === id; });
+      if (!found) { found = list[0]; id = found.id; }
+      state.projectId = id;
+      return found;
+    }
+
+    function openDB() {
+      return new Promise(function(resolve, reject) {
+        if (!window.indexedDB) { reject(new Error('No IDB')); return; }
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function(ev) {
+          var d = ev.target.result;
+          if (!d.objectStoreNames.contains(STORE)) {
+            var st = d.createObjectStore(STORE, { keyPath: 'key' });
+            st.createIndex('projectId', 'projectId', { unique: false });
+          }
+        };
+        req.onsuccess = function() { db = req.result; resolve(db); };
+        req.onerror = function() { reject(req.error); };
+      });
+    }
+
+    function idbAllForProject(projectId) {
+      return new Promise(function(resolve) {
+        if (!db) { resolve([]); return; }
+        var tx = db.transaction(STORE, 'readonly');
+        var idx = tx.objectStore(STORE).index('projectId');
+        var req = idx.getAll(projectId);
+        req.onsuccess = function() { resolve(req.result || []); };
+        req.onerror = function() { resolve([]); };
+      });
+    }
+
+    function idbPut(node) {
+      return new Promise(function(resolve, reject) {
+        if (!db) { reject(new Error('DB belum siap')); return; }
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(node);
+        tx.oncomplete = function() { resolve(); };
+        tx.onerror = function() { reject(tx.error); };
+      });
+    }
+
+    function idbDelete(key) {
+      return new Promise(function(resolve, reject) {
+        if (!db) { reject(new Error('DB belum siap')); return; }
+        var tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(key);
+        tx.oncomplete = function() { resolve(); };
+        tx.onerror = function() { reject(tx.error); };
+      });
+    }
+
+    function normPath(p) { return String(p || '').replace(/^\/+|\/+$/g, ''); }
+    function parentDir(p) { var n = normPath(p); var i = n.lastIndexOf('/'); return i === -1 ? '' : n.slice(0, i); }
+    function baseName(p) { var n = normPath(p); var i = n.lastIndexOf('/'); return i === -1 ? n : n.slice(i + 1); }
+
+    async function refresh() {
+      var proj = currentProject();
+      var list = loadProjects();
+      projSel.innerHTML = '';
+      list.forEach(function(p) {
+        var o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = p.name;
+        projSel.appendChild(o);
+      });
+      projSel.value = proj.id;
+      if (chip) { chip.hidden = false; chip.textContent = 'VAULT // ' + proj.name + ' / ' + state.activePath; }
+
+      state.nodes = await idbAllForProject(proj.id);
+      if (!state.nodes.length) {
+        await idbPut({
+          key: proj.id + '::index.html',
+          projectId: proj.id,
+          path: 'index.html',
+          type: 'file',
+          fav: false,
+          trashed: false,
+          updatedAt: Date.now(),
+          content: codeArea ? codeArea.value : ''
+        });
+        state.nodes = await idbAllForProject(proj.id);
+      }
+      render();
+    }
+
+    function render() {
+      var proj = currentProject();
+      $('vhActiveFile').textContent = state.activePath || 'index.html';
+      var dirtyBadge = $('vhDirtyBadge');
+      dirtyBadge.textContent = state.dirty ? 'UNSAVED' : 'SYNC';
+      dirtyBadge.className = 'vhub-tag' + (state.dirty ? ' hot' : '');
+
+      var files = state.nodes.filter(function(n) { return n.type === 'file' && !n.trashed; });
+      var dirs = state.nodes.filter(function(n) { return n.type === 'dir' && !n.trashed; });
+      var bytes = state.nodes.reduce(function(a, n) { return a + (n.content ? n.content.length : 0); }, 0);
+      $('vhCounts').textContent = files.length + ' file · ' + dirs.length + ' folder';
+      $('vhQuota').textContent = (bytes / 1024).toFixed(1) + ' KB';
+
+      // Breadcrumbs
+      var parts = state.dir ? state.dir.split('/') : [];
+      crumbsEl.innerHTML = '';
+      var rootBtn = document.createElement('button');
+      rootBtn.type = 'button';
+      rootBtn.textContent = proj.name;
+      rootBtn.onclick = function() { state.dir = ''; render(); };
+      crumbsEl.appendChild(rootBtn);
+      var acc = '';
+      parts.forEach(function(pt) {
+        acc = acc ? (acc + '/' + pt) : pt;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = pt;
+        (function(target) { b.onclick = function() { state.dir = target; render(); }; })(acc);
+        crumbsEl.appendChild(b);
+      });
+
+      // Filter
+      var q = state.query.trim().toLowerCase();
+      var rows = state.nodes.filter(function(n) {
+        if (state.view === 'trash' && !n.trashed) return false;
+        if (state.view !== 'trash' && n.trashed) return false;
+        if (state.view === 'fav' && !n.fav) return false;
+        if (q) return n.path.toLowerCase().indexOf(q) !== -1;
+        return parentDir(n.path) === state.dir;
+      }).sort(function(a, b) {
+        if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+        return a.path.localeCompare(b.path);
+      });
+
+      if (!rows.length) {
+        treeEl.innerHTML = '<div class="pj-empty">Kosong di folder ini</div>';
+      } else {
+        treeEl.innerHTML = '';
+        rows.forEach(function(n) {
+          var row = document.createElement('div');
+          row.className = 'vhub-row' + (n.path === state.activePath ? ' active' : '');
+
+          if (state.selectMode) {
+            var chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = !!state.selected[n.key];
+            chk.onchange = function() {
+              if (chk.checked) state.selected[n.key] = true;
+              else delete state.selected[n.key];
+              updateBulk();
+            };
+            row.appendChild(chk);
+          }
+
+          var main = document.createElement('div');
+          main.className = 'vhub-main';
+          main.innerHTML = '<div class="vhub-name">' + (n.type === 'dir' ? '📁 ' : '📄 ') + escapeHtml(baseName(n.path)) + (n.fav ? ' ★' : '') + '</div>' +
+            '<div class="vhub-sub">' + escapeHtml(n.path) + (n.type === 'file' ? ' · ' + ((n.content || '').length) + 'B' : '') + '</div>';
+          main.onclick = async function() {
+            if (n.type === 'dir') { state.dir = n.path; render(); return; }
+            if (n.trashed) { showToast('Pulihkan dari Sampah dulu', 'warn'); return; }
+            if (codeArea) {
+              codeArea.value = n.content || '';
+              state.activePath = n.path;
+              state.dirty = false;
+              afterCodeChange();
+              render();
+              switchTab('home');
+              showToast('Dibuka: ' + n.path, 'success');
+            }
+          };
+          row.appendChild(main);
+
+          var ops = document.createElement('div');
+          ops.className = 'vhub-ops';
+
+          var favB = document.createElement('button');
+          favB.type = 'button';
+          favB.textContent = n.fav ? '★' : '☆';
+          favB.onclick = async function(e) { e.stopPropagation(); n.fav = !n.fav; n.updatedAt = Date.now(); await idbPut(n); refresh(); };
+          ops.appendChild(favB);
+
+          var delB = document.createElement('button');
+          delB.type = 'button';
+          delB.className = 'danger';
+          delB.textContent = n.trashed ? '↺' : '✕';
+          delB.onclick = async function(e) {
+            e.stopPropagation();
+            if (n.trashed) { n.trashed = false; await idbPut(n); }
+            else { n.trashed = true; await idbPut(n); }
+            refresh();
+          };
+          ops.appendChild(delB);
+
+          row.appendChild(ops);
+          treeEl.appendChild(row);
+        });
+      }
+      updateBulk();
+    }
+
+    function updateBulk() {
+      var keys = Object.keys(state.selected);
+      bulkEl.hidden = !state.selectMode || keys.length === 0;
+      $('vhBulkCount').textContent = keys.length + ' dipilih';
+    }
+
+    projSel.onchange = function() {
+      state.projectId = projSel.value;
+      state.dir = '';
+      state.selected = {};
+      try { localStorage.setItem(KEY_PROJ, state.projectId); } catch (e) {}
+      refresh();
+    };
+
+    $('vhProjNew').onclick = async function() {
+      var name = prompt('Nama projek baru:', 'projek-baru');
+      if (!name) return;
+      var clean = String(name).trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-').slice(0, 40);
+      if (!clean) return;
+      var id = clean + '-' + Date.now().toString(36).slice(-3);
+      var list = loadProjects();
+      list.unshift({ id: id, name: clean });
+      saveProjects(list);
+      state.projectId = id;
+      state.dir = '';
+      state.activePath = 'index.html';
+      try { localStorage.setItem(KEY_PROJ, id); } catch (e) {}
+      await refresh();
+      showToast('Projek "' + clean + '" dibuat', 'success');
+    };
+
+    $('vhProjMenu').onclick = async function() {
+      var proj = currentProject();
+      var act = prompt('Aksi projek (' + proj.name + '): ketik export, import, atau hapus', 'export');
+      if (!act) return;
+      act = act.trim().toLowerCase();
+      if (act === 'export') {
+        var payload = JSON.stringify({ project: proj, nodes: state.nodes }, null, 2);
+        var blob = new Blob([payload], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = proj.name + '-vault.json';
+        a.click();
+        setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+        showToast('Projek diexport', 'success');
+      } else if (act === 'import') {
+        $('vhRestoreInput').click();
+      } else if (act === 'hapus') {
+        if (proj.id === 'default') { showToast('Default workspace tidak bisa dihapus', 'warn'); return; }
+        if (!await appConfirm({ message: 'Hapus projek "' + proj.name + '" beserta isinya?', okText: 'Hapus', danger: true })) return;
+        for (var i = 0; i < state.nodes.length; i++) await idbDelete(state.nodes[i].key);
+        var list = loadProjects().filter(function(p) { return p.id !== proj.id; });
+        saveProjects(list);
+        state.projectId = 'default';
+        try { localStorage.setItem(KEY_PROJ, 'default'); } catch (e) {}
+        await refresh();
+        showToast('Projek dihapus', 'success');
+      }
+    };
+
+    $('vhSaveBtn').onclick = async function() {
+      var proj = currentProject();
+      var p = normPath(state.activePath || 'index.html');
+      await idbPut({
+        key: proj.id + '::' + p,
+        projectId: proj.id,
+        path: p,
+        type: 'file',
+        fav: false,
+        trashed: false,
+        updatedAt: Date.now(),
+        content: codeArea ? codeArea.value : ''
+      });
+      state.dirty = false;
+      $('vhStatus').textContent = 'Tersimpan: ' + p;
+      await refresh();
+      showToast('Tersimpan ke Vault', 'success');
+    };
+
+    $('vhNewFileBtn').onclick = async function() {
+      var name = prompt('Path file baru:', (state.dir ? state.dir + '/' : '') + 'app.js');
+      if (!name) return;
+      var p = normPath(name);
+      var proj = currentProject();
+      await idbPut({ key: proj.id + '::' + p, projectId: proj.id, path: p, type: 'file', fav: false, trashed: false, updatedAt: Date.now(), content: '' });
+      state.activePath = p;
+      await refresh();
+    };
+
+    $('vhNewDirBtn').onclick = async function() {
+      var name = prompt('Nama folder baru:', (state.dir ? state.dir + '/' : '') + 'src');
+      if (!name) return;
+      var p = normPath(name);
+      var proj = currentProject();
+      await idbPut({ key: proj.id + '::' + p, projectId: proj.id, path: p, type: 'dir', fav: false, trashed: false, updatedAt: Date.now(), content: '' });
+      await refresh();
+    };
+
+    $('vhImportBtn').onclick = function() { $('vhFileInput').click(); };
+    $('vhFileInput').onchange = async function() {
+      var files = Array.prototype.slice.call($('vhFileInput').files || []);
+      var proj = currentProject();
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        var txt = await f.text();
+        var p = normPath((state.dir ? state.dir + '/' : '') + f.name);
+        await idbPut({ key: proj.id + '::' + p, projectId: proj.id, path: p, type: 'file', fav: false, trashed: false, updatedAt: Date.now(), content: txt });
+      }
+      $('vhFileInput').value = '';
+      await refresh();
+      showToast(files.length + ' file diimport', 'success');
+    };
+
+    $('vhRestoreInput').onchange = async function() {
+      var f = ($('vhRestoreInput').files || [])[0];
+      if (!f) return;
+      try {
+        var data = JSON.parse(await f.text());
+        var proj = currentProject();
+        var nodes = Array.isArray(data.nodes) ? data.nodes : [];
+        for (var i = 0; i < nodes.length; i++) {
+          var p = normPath(nodes[i].path);
+          if (!p) continue;
+          await idbPut({
+            key: proj.id + '::' + p,
+            projectId: proj.id,
+            path: p,
+            type: nodes[i].type === 'dir' ? 'dir' : 'file',
+            fav: !!nodes[i].fav,
+            trashed: !!nodes[i].trashed,
+            updatedAt: Date.now(),
+            content: String(nodes[i].content || '')
+          });
+        }
+        await refresh();
+        showToast('Backup projek dipulihkan', 'success');
+      } catch (e) { showToast('JSON tidak valid', 'error'); }
+      $('vhRestoreInput').value = '';
+    };
+
+    searchEl.oninput = function() { state.query = searchEl.value; render(); };
+    $('vhSelectToggle').onclick = function() { state.selectMode = !state.selectMode; state.selected = {}; render(); };
+    $('vhOpenTree').onclick = function() { var b = document.querySelector('#nav button[data-k="repo"]'); if (b) b.click(); };
+
+    $('vhTabs').onclick = function(e) {
+      var b = e.target.closest('button[data-v]');
+      if (!b) return;
+      state.view = b.getAttribute('data-v');
+      $('vhTabs').querySelectorAll('button').forEach(function(x) { x.classList.toggle('on', x === b); });
+      render();
+    };
+
+    $('vhBulkFav').onclick = async function() {
+      for (var i = 0; i < state.nodes.length; i++) {
+        if (state.selected[state.nodes[i].key]) { state.nodes[i].fav = true; await idbPut(state.nodes[i]); }
+      }
+      state.selected = {};
+      await refresh();
+    };
+
+    $('vhBulkExport').onclick = function() {
+      var picked = state.nodes.filter(function(n) { return state.selected[n.key]; });
+      var blob = new Blob([JSON.stringify(picked, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vault-selection.json';
+      a.click();
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+    };
+
+    $('vhBulkDel').onclick = async function() {
+      var keys = Object.keys(state.selected);
+      if (!keys.length) return;
+      if (!await appConfirm({ message: 'Hapus permanen ' + keys.length + ' item?', okText: 'Hapus', danger: true })) return;
+      for (var i = 0; i < keys.length; i++) await idbDelete(keys[i]);
+      state.selected = {};
+      await refresh();
+    };
+
+    if (codeArea) {
+      codeArea.addEventListener('input', function() { state.dirty = true; });
+    }
+
+    openDB().then(refresh).catch(function() {
+      $('vhStatus').textContent = 'IndexedDB tidak tersedia';
+    });
+  })();
 
   /* ============ LOG ============ */
   function renderLog() {
