@@ -1260,6 +1260,31 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{wi
 </style>
 <style>.toast{background:var(--panel-2)!important;color:var(--text)!important;clip-path:none!important}</style>
 <style>body.big #codeArea{white-space:pre!important}body.nofile #sub>div:first-child{display:flex}body.nofile #sub>div:first-child[hidden]{display:none}body.nofile #sub>div:first-child button:not(:first-child){display:none}</style>
+<style>
+#findCopyModal .find-modal-box{max-width:380px;gap:14px}
+#findCopyModal .find-modal-header{margin:0}
+#findCopyModal .find-modal-close{width:40px;min-height:40px;padding:0;flex:none}
+#findCopyModal .find-modal-close svg{width:18px;height:18px}
+#findCopyModal .find-copy-label{margin-bottom:8px;font-size:12px;color:var(--muted)}
+#findCopyModal .find-copy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#findCopyModal .find-copy-grid>*{width:100%;min-width:0;min-height:44px;margin:0;padding:0 4px;font-family:var(--mono)}
+#findCopyModal .find-modal-box>button{width:100%}
+</style>
+<style>
+#copyModal .find-modal-box{overflow:hidden;gap:12px;max-height:80dvh}
+#copyModal .find-modal-header{margin:0}
+#copyModal .find-modal-close{width:40px;min-height:40px;padding:0;flex:none}
+.find-modal-box .browser-list{display:flex;flex-direction:column;gap:8px;flex:0 1 auto!important;min-height:0;max-height:none!important;overflow-y:auto}
+.browser-list>*{flex:none}
+.browser-list .browser-item{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:56px;margin:0!important;padding:10px 12px;text-align:left}
+.browser-item .bi-icon{display:flex;align-items:center;justify-content:center;font:700 15px var(--mono);color:var(--accent)}
+.browser-item .bi-icon svg{width:20px;height:20px}
+.browser-item .bi-text{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.browser-item .bi-name{font-size:14px;line-height:1.35}
+.browser-item .bi-desc{font:400 12px/1.4 var(--ui);color:var(--muted)}
+.browser-list>:not(.browser-item){font-size:12px;color:var(--muted);margin:6px 0 0}
+#copyModalNote{flex:none;margin:0!important;padding-top:10px;border-top:1px solid var(--border);font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;max-height:22dvh;overflow-y:auto}
+</style>
 <style>.studio-sheet{padding:14px 16px 24px}</style></head>
 <body>
 
@@ -2210,7 +2235,7 @@ teks baru"></textarea>
       </button>
     </div>
     <div class="browser-list" id="copyModalList" style="max-height:55vh"></div>
-    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code>, <code>/*-----(nama)-----*/</code>, <code>/*-----nama-----*/</code>, atau <code><!-- [nama] --></code></div>
+    <div class="browser-note" id="copyModalNote" style="margin-top:10px">Marker: <code>/*-----[nama]-----*/</code>, <code>/*-----(nama)-----*/</code>, <code>/*-----nama-----*/</code>, atau <code>&lt;!-- [nama] --&gt;</code></div>
   </div>
 </div>
 
@@ -5320,15 +5345,15 @@ findModalBackdrop.addEventListener('click', closeFindModal);
 
     html += '<button class="browser-item" data-act="cat" data-cat="css" type="button">' +
       '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>' +
-      '<span class="bi-text"><span class="bi-name">CSS</span><span class="bi-desc">' + (_copyState.styleBlocks.length ? _copyState.styleBlocks.length + ' blok · ' + cssText.length + ' char' : 'Tidak ada <style>') + '</span></span></button>';
+      '<span class="bi-text"><span class="bi-name">CSS</span><span class="bi-desc">' + (_copyState.styleBlocks.length ? _copyState.styleBlocks.length + ' blok · ' + cssText.length + ' char' : 'Tidak ada &lt;style&gt;') + '</span></span></button>';
 
     html += '<button class="browser-item" data-act="cat" data-cat="js" type="button">' +
       '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>' +
-      '<span class="bi-text"><span class="bi-name">JavaScript</span><span class="bi-desc">' + (_copyState.scriptBlocks.length ? _copyState.scriptBlocks.length + ' blok · ' + jsText.length + ' char' : 'Tidak ada <script>') + '</span></span></button>';
+      '<span class="bi-text"><span class="bi-name">JavaScript</span><span class="bi-desc">' + (_copyState.scriptBlocks.length ? _copyState.scriptBlocks.length + ' blok · ' + jsText.length + ' char' : 'Tidak ada &lt;script&gt;') + '</span></span></button>';
 
     html += '<button class="browser-item" data-act="cat" data-cat="body" type="button">' +
       '<span class="bi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>' +
-      '<span class="bi-text"><span class="bi-name">Body</span><span class="bi-desc">' + (bodyText ? bodyText.length + ' karakter' : 'Tidak ada <body>') + '</span></span></button>';
+      '<span class="bi-text"><span class="bi-name">Body</span><span class="bi-desc">' + (bodyText ? bodyText.length + ' karakter' : 'Tidak ada &lt;body&gt;') + '</span></span></button>';
 
     var otherSecs = _copyState.sections.filter(function(s) { return s.cat === 'other'; });
     if (otherSecs.length) {
@@ -5349,7 +5374,7 @@ findModalBackdrop.addEventListener('click', closeFindModal);
     if (note) {
       note.innerHTML = _copyState.sections.length
         ? 'Ditemukan <b>' + _copyState.sections.length + '</b> marker. Pilih kategori untuk melihat section di dalamnya.'
-        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>, <code>/*-----(Nama)-----*/</code>, <code>/*-----Nama-----*/</code>, atau <code><!-- [Nama] --></code>';
+        : 'Belum ada marker. Tambah di kode: <code>/*-----[Nama]-----*/</code>, <code>/*-----(Nama)-----*/</code>, <code>/*-----Nama-----*/</code>, atau <code>&lt;!-- [Nama] --&gt;</code>';
     }
     _copyState.view = 'main';
   }
