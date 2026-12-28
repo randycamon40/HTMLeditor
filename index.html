@@ -7815,7 +7815,8 @@ function closeImport(id){commit();(P?save():Promise.resolve()).then(function(){P
 [].forEach.call($('prTabs').children,function(b){b.onclick=function(){$('prList').dataset.mode=b.dataset.m;projects()}});
 /* ===== Server virtual ===== */
 var server=false,sf=$('srvFrame'),srvTimer;
-async function fill(){commit();await caches.delete('hp-preview');var c=await caches.open('hp-preview');for(var p in P.files)var body=P.files[p].d;if(typeof body==='string'&&/\.html?$/i.test(p)&&window.__hpCap)body=__hpCap(body);await c.put(new URL('__preview/'+epath(p),location.href).href,new Response(bytes(body),{headers:{'X-HP':'1','Content-Type':({html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',txt:'text/plain',md:'text/plain',wasm:'application/wasm'}[ext(p)]||MIME[ext(p)]||'application/octet-stream')+(/^(html?|css|js|mjs|json|txt|md|svg)$/.test(ext(p))?';charset=utf-8':'')}}))}
+async function doFill(){commit();var c=await caches.open('hp-preview'),keep={};for(var p in P.files)var body=P.files[p].d;if(typeof body==='string'&&/\.html?$/i.test(p)&&window.__hpCap)body=__hpCap(body);var key=new URL('__preview/'+epath(p),location.href).href;keep[key]=1;await c.put(key,new Response(bytes(body),{headers:{'X-HP':'1','Content-Type':({html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',txt:'text/plain',md:'text/plain',wasm:'application/wasm'}[ext(p)]||MIME[ext(p)]||'application/octet-stream')+(/^(html?|css|js|mjs|json|txt|md|svg)$/.test(ext(p))?';charset=utf-8':'')}}));for(var old of await c.keys())if(!keep[old.url])await c.delete(old)}
+var filling=Promise.resolve();function fill(){return filling=filling.then(doFill,doFill)}
 function entry(){return /\.html?$/i.test(cur)?cur:P.files['index.html']?'index.html':Object.keys(P.files).find(function(k){return /\.html?$/i.test(k)})}
 async function serve(tab){if(!P||!entry()){stat('Buat file HTML dulu.');__hpSheet('Tidak ada file HTML',[]);return}
  if(!('serviceWorker' in navigator)||!window.isSecureContext){sheet('Server virtual butuh https atau localhost',[]);return}
@@ -7826,6 +7827,8 @@ async function serve(tab){if(!P||!entry()){stat('Buat file HTML dulu.');__hpShee
  catch(e){if(w)w.close();sheet('Server virtual gagal. Pastikan service.worker.js ada di samping index.html.',[])}}
 function sandbox(){server=false;document.body.classList.remove('server');sf.removeAttribute('src');__hpRender();__hpGo('preview')}
 window.__hpSheet=sheet;
+/* pulihkan sendiri sekali kalau preview 404 padahal filenya ada */
+var healed='';sf.addEventListener('load',function(){try{var d=sf.contentDocument,u=sf.contentWindow.location.href,t=d&&d.body&&d.body.textContent;if(!server||!t||t.indexOf('404: file tidak ada')!==0)return;var path=decodeURIComponent(u.split('/__preview/')[1].split(/[?#]/)[0])||'index.html';if(P&&P.files[path]&&healed!==u){healed=u;fill().then(function(){sf.contentWindow.location.reload()})}else note('Preview meminta "'+path+'" yang tidak ada di project.')}catch(e){}});
 /* split/desktop: preview seluruh project lewat server virtual (localhost) */
 var sandboxRender=window.__hpRender,declined={},queue=Promise.resolve();
 function canServe(){return 'serviceWorker' in navigator&&window.isSecureContext&&!!window.caches}
@@ -7838,11 +7841,12 @@ async function liveRender(){
   await fill();var home=new URL('__preview/',location.href).href,url=home+epath(entry()),now='';
   try{now=sf.contentWindow.location.href}catch(e){}
   if(!/\.html?$/i.test(cur)&&now.indexOf(home)===0)url=now;
-  var test=await nativeCheck(url);if(!test)throw new Error('service worker lama');
+  if(url!==home+epath(entry())&&!await nativeCheck(url))url=home+epath(entry());
+  if(!await nativeCheck(url))throw new Error('file preview tidak tersedia');
   server=true;document.body.classList.add('server');$('previewFrame').removeAttribute('srcdoc');
   if(now===url)sf.contentWindow.location.reload();else sf.src=url
  }catch(e){toSandbox();note('Localhost belum aktif. Pastikan service.worker.js terbaru sudah di-upload, lalu muat ulang.')}}
-async function nativeCheck(url){var r=await fetch(url,{cache:'no-store'});return r.headers.get('X-HP')==='1'||r.status===404&&!!navigator.serviceWorker.controller}
+async function nativeCheck(url){var r=await fetch(url,{cache:'no-store'});return r.headers.get('X-HP')==='1'}
 window.__hpRender=function(){if(document.body.classList.contains('split'))queue=queue.then(liveRender,liveRender);else sandboxRender()};
 window.__hpRun=function(){sheet('Jalankan preview',[['Sandbox aplikasi',sandbox],['Server virtual',function(){serve(false)}],['Server virtual di tab baru',function(){serve(true)}]])};
 $('refreshBtn').addEventListener('click',function(){if(server)fill().then(function(){sf.contentWindow.location.reload()})});
