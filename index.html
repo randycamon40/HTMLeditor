@@ -8071,7 +8071,7 @@ load();
 </script>
 <style id="pjx">
 .fi{display:inline-block;width:20px;height:20px;margin-right:8px;vertical-align:middle;flex:none}.fi svg{width:20px;height:20px;fill:currentColor}
-.fi-html{color:#f0662b}.fi-css{color:#2f8cff}.fi-js{color:#c99a00}.fi-json{color:#2faf64}.fi-img{color:#a45cf0}.fi-zip{color:#a9713f}.fi-pdf{color:#e5383b}.fi-etc{color:#8a8f9c}.fi-dir{color:#d99a1e}
+.fi-html{color:#f0662b}.fi-css{color:#2f8cff}.fi-js{color:#c99a00}.fi-json{color:#2faf64}.fi-img{color:#a45cf0}.fi-zip{color:#a9713f}.fi-pdf{color:#e5383b}.fi-etc{color:#8a8f9c}.fi-dir{color:#e5383b}
 #panel-vault .pj-bar{display:grid!important;grid-template-columns:repeat(2,1fr);gap:10px}
 #panel-vault .pj-bar .btn{min-height:56px;width:100%;border-radius:0;border-left:5px solid var(--accent);font-weight:900;font-style:italic}
 #prList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
@@ -8136,7 +8136,7 @@ window.addEventListener('message',function(e){var d=e.data;if(d&&d.__hpConsole&&
 $('refreshBtn').addEventListener('click',function(){errs=[]});
 /* pesan commit dari AI */
 var ok=$('askOk'),gen=document.createElement('button');gen.type='button';gen.className='btn';gen.textContent='Buat dengan AI';ok.parentNode.insertBefore(gen,ok);
-new MutationObserver(function(){gen.hidden=$('askT').textContent!=='Pesan commit'}).observe($('ask'),{attributes:true,subtree:true,childList:true});
+new MutationObserver(function(){gen.hidden=$('askT').textContent!=='Pesan commit'}).observe($('ask'),{attributes:true,attributeFilter:['hidden']});
 gen.onclick=async function(){var c=__hpAIApi.cfg(),inp=$('askI');if(!c.key||!c.model){gen.textContent='Atur AI di Setelan';return}gen.disabled=true;try{inp.value=(await __hpAIApi.ask(c,'Tulis SATU baris pesan commit bahasa Indonesia, tanpa tanda kutip, untuk perubahan ini:\n'+__hpDiffText())).trim().split('\n')[0];gen.textContent='Buat dengan AI'}catch(e){gen.textContent='Gagal, coba lagi'}gen.disabled=false};
 })();
 </script>
