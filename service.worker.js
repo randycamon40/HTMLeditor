@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htmleditor-v17.0.1';
+const CACHE_NAME = 'htmleditor-v17.0.2';
 const PREVIEW_CACHE = 'hp-preview';
 // Path relatif, supaya jalan di GitHub Pages (username.github.io/nama-repo/)
 const CACHE_ASSETS = [
@@ -32,14 +32,7 @@ self.addEventListener('fetch', (event) => {
 
   // Server virtual untuk preview project
   if (url.pathname.includes('/__preview/')) {
-    const key = url.origin + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
-    event.respondWith(
-      caches.open(PREVIEW_CACHE)
-        .then((c) => c.match(key))
-        .then((r) => r || new Response('404: file tidak ada di project: ' + url.pathname.split('/__preview/')[1], {
-          status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        }))
-    );
+    event.respondWith(preview(url));
     return;
   }
 
@@ -58,3 +51,68 @@ self.addEventListener('fetch', (event) => {
       ))
   );
 });
+
+const TYPES = {
+  html: 'text/html', htm: 'text/html', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript',
+  json: 'application/json', txt: 'text/plain', md: 'text/plain', svg: 'image/svg+xml', wasm: 'application/wasm',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon',
+  woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', mp3: 'audio/mpeg', mp4: 'video/mp4'
+};
+
+async function preview(url) {
+  const key = url.origin + url.pathname + (url.pathname.endsWith('/') ? 'index.html' : '');
+  const cached = await (await caches.open(PREVIEW_CACHE)).match(key);
+  if (cached) return cached;
+
+  // Salinan preview hilang: baca langsung dari project yang sedang dibuka
+  const path = decodeURIComponent(key.split('/__preview/')[1]);
+  const project = await activeProject().catch(() => null);
+  const file = project && project.files[path];
+  if (file) {
+    const type = TYPES[path.split('.').pop().toLowerCase()] || 'application/octet-stream';
+    return new Response(file.d, { headers: { 'Content-Type': type + ';charset=utf-8', 'X-HP': '1' } });
+  }
+  return missing(path, project);
+}
+
+function activeProject() {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('hp_repo_db');
+    // jangan pernah membuat database kosong dari service worker
+    open.onupgradeneeded = () => open.transaction.abort();
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const store = db.transaction('p').objectStore('p');
+      const last = store.get('last');
+      last.onerror = () => { db.close(); reject(last.error); };
+      last.onsuccess = () => {
+        if (!last.result) { db.close(); return resolve(null); }
+        const get = store.get('p:' + last.result);
+        get.onsuccess = () => { db.close(); resolve(get.result ? get.result.P : null); };
+        get.onerror = () => { db.close(); reject(get.error); };
+      };
+    };
+  });
+}
+
+function missing(path, project) {
+  const safe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let body = '<h3>404: ' + safe(path) + ' tidak ditemukan</h3>';
+  if (!project) {
+    body += '<p>Tab ini tidak melihat project yang sedang dibuka. Buka project di aplikasi, lalu tekan RUN lagi dari browser yang sama.</p>';
+  } else {
+    const names = Object.keys(project.files);
+    const pages = names.filter((n) => /\.html?$/i.test(n));
+    body += '<p>Project <b>' + safe(project.repo) + '</b> (' + names.length + ' file) tidak punya file itu.</p>';
+    body += pages.length
+      ? '<p>Halaman yang ada:</p><ul>' + pages.map((n) => {
+          const up = '../'.repeat(path.split('/').length - 1);
+          return '<li><a href="' + safe(up + n.split('/').map(encodeURIComponent).join('/')) + '">' + safe(n) + '</a></li>';
+        }).join('') + '</ul>'
+      : '<p>Tidak ada file HTML di project ini.</p>';
+  }
+  return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:16px/1.5 sans-serif;padding:16px;overflow-wrap:anywhere">' + body, {
+    status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8' }
+  });
+}
