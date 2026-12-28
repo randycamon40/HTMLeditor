@@ -7828,7 +7828,7 @@ async function serve(tab){if(!P||!entry()){stat('Buat file HTML dulu.');__hpShee
 function sandbox(){server=false;document.body.classList.remove('server');sf.removeAttribute('src');__hpRender();__hpGo('preview')}
 window.__hpSheet=sheet;
 /* pulihkan sendiri sekali kalau preview 404 padahal filenya ada */
-var healed='';sf.addEventListener('load',function(){try{var d=sf.contentDocument,u=sf.contentWindow.location.href,t=d&&d.body&&d.body.textContent;if(!server||!t||t.indexOf('404: file tidak ada')!==0)return;var path=decodeURIComponent(u.split('/__preview/')[1].split(/[?#]/)[0])||'index.html';if(P&&P.files[path]&&healed!==u){healed=u;fill().then(function(){sf.contentWindow.location.reload()})}else note('Preview meminta "'+path+'" yang tidak ada di project.')}catch(e){}});
+var healed='';sf.addEventListener('load',function(){try{var d=sf.contentDocument,u=sf.contentWindow.location.href,t=d&&d.body&&d.body.textContent;if(!server||!t||t.indexOf('404: ')!==0)return;var path=decodeURIComponent(u.split('/__preview/')[1].split(/[?#]/)[0])||'index.html';if(P&&P.files[path]&&healed!==u){healed=u;fill().then(function(){sf.contentWindow.location.reload()})}else note('Preview meminta "'+path+'" yang tidak ada di project.')}catch(e){}});
 /* split/desktop: preview seluruh project lewat server virtual (localhost) */
 var sandboxRender=window.__hpRender,declined={},queue=Promise.resolve();
 function canServe(){return 'serviceWorker' in navigator&&window.isSecureContext&&!!window.caches}
@@ -7850,7 +7850,7 @@ async function nativeCheck(url){var r=await fetch(url,{cache:'no-store'});return
 window.__hpRender=function(){if(document.body.classList.contains('split'))queue=queue.then(liveRender,liveRender);else sandboxRender()};
 window.__hpRun=function(){sheet('Jalankan preview',[['Sandbox aplikasi',sandbox],['Server virtual',function(){serve(false)}],['Server virtual di tab baru',function(){serve(true)}]])};
 $('refreshBtn').addEventListener('click',function(){if(server)fill().then(function(){sf.contentWindow.location.reload()})});
-if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('service.worker.js').catch(function(){});
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('service.worker.js').then(function(r){r.update()}).catch(function(){});
 /* ===== sinkron editor <-> file ===== */
 code.addEventListener('input',function(){commit();if(!cur&&!loading)setTimeout(adopt,0)});
 window.__hpNewFile=function(){newFile('')};
