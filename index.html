@@ -1099,9 +1099,7 @@ textarea{background:var(--panel-3);border:1px solid var(--border);padding:12px;f
 .danger,.gh-danger{color:var(--danger)}
 .app-header{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:var(--panel);border-bottom:1px solid var(--accent)}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.brand-logo,#menuBtn,#menuOverlay{display:none!important}
-.brand-text{display:flex;flex-direction:column;justify-content:center;line-height:1.05}
-.brand-sub{display:block;margin-top:1px;font:600 9px var(--mono);letter-spacing:.06em;color:var(--muted)}
+.brand-logo,.brand-sub,#menuBtn,#menuOverlay{display:none!important}
 .brand-text>span:first-child{color:var(--text);text-shadow:2px 0 var(--hot),-2px 0 var(--accent)}
 .header-actions{display:flex;gap:6px}
 #runBtn{background:var(--hot);border-color:var(--hot);color:#fff;clip-path:var(--cut);font-family:var(--mono);letter-spacing:.1em}
@@ -1221,7 +1219,7 @@ body.zen #sub,body.preview-fs #sub{display:none}
 /* Cyberpunk HUD: statis, tanpa animasi/blur/gambar */
 .app-header{background:linear-gradient(100deg,var(--panel) 62%,transparent 62.2%),repeating-linear-gradient(-45deg,var(--hot) 0 3px,var(--panel) 3px 9px);border-bottom:2px solid var(--accent)}
 .brand-text>span:first-child{font-size:15px;color:var(--text);text-shadow:2px 0 var(--hot),-2px 0 var(--accent)}
-.brand-text>span:first-child::before{content:"//";color:var(--hot);margin-right:0;text-shadow:none}
+.brand-text>span:first-child::before{content:"//";color:var(--hot);margin-right:6px;text-shadow:none}
 #runBtn,.primary,.success,.tool-btn.accent{clip-path:var(--cut)}
 #runBtn{min-width:92px;border:0}
 #sub button,#nav button{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
@@ -1343,8 +1341,7 @@ body.split.preview-fs #panel-preview{left:0;z-index:30}
   <div class="brand">
     <div class="brand-logo">&lt;/&gt;</div>
     <div class="brand-text">
-      <span>Playground</span>
-      <span class="brand-sub">by Randy CreativeTech</span>
+      <span>Playground<br>by Randy CreativeTech<br></span>
     </div>
   </div>
   <div class="header-actions">
@@ -5093,6 +5090,211 @@ findModalBackdrop.addEventListener('click', closeFindModal);
     }
   }
 
+  /* Progress fullscreen + Batal untuk unduh dan repo */
+  window.__hpProgress = (function () {
+    var overlay = null, barEl = null, pctEl = null, titleEl = null, detailEl = null, subEl = null, metaEl = null, cancelBtn = null, active = null;
+    function fmtSize(n) { n = Number(n) || 0; if (n < 1024) return n + ' B'; if (n < 1048576) return (n / 1024).toFixed(1) + ' KB'; return (n / 1048576).toFixed(2) + ' MB'; }
+    function cancelError() { var e = new Error('Dibatalkan'); e.name = 'AbortError'; e.hpCancelled = true; return e; }
+    function ensure() {
+      if (overlay) return;
+      var style = document.createElement('style');
+      style.textContent = '#hpProgressOverlay{position:fixed;inset:0;z-index:2147483647;background:rgba(5,8,14,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;touch-action:none}#hpProgressOverlay[hidden]{display:none}.hp-prog-card{width:min(520px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--panel,#151a24);color:var(--text,#f1f5f9);border:1px solid var(--border,#2a3348);border-radius:20px;padding:22px;box-sizing:border-box;box-shadow:0 24px 70px rgba(0,0,0,.45)}.hp-prog-title{font-size:18px;font-weight:800;line-height:1.3;word-break:break-word}.hp-prog-pct{font-size:52px;font-weight:900;line-height:1;margin:18px 0 10px}.hp-prog-track{height:16px;border-radius:99px;background:rgba(127,140,170,.25);overflow:hidden}.hp-prog-bar{height:100%;width:0%;border-radius:99px;background:var(--accent,#ff7a1a);transition:width .18s ease}.hp-prog-detail{margin-top:16px;font-weight:700;line-height:1.45;word-break:break-word}.hp-prog-sub,.hp-prog-meta{margin-top:6px;font-size:13px;opacity:.78;line-height:1.45;word-break:break-word}.hp-prog-cancel{width:100%;margin-top:20px;padding:14px;border:0;border-radius:14px;background:#dc2626;color:#fff;font-weight:800;font-size:16px;font-family:inherit}.hp-prog-cancel:disabled{opacity:.55}';
+      document.head.appendChild(style);
+      overlay = document.createElement('div');
+      overlay.id = 'hpProgressOverlay';
+      overlay.hidden = true;
+      overlay.innerHTML = '<div class="hp-prog-card"><div class="hp-prog-title"></div><div class="hp-prog-pct">0%</div><div class="hp-prog-track"><div class="hp-prog-bar"></div></div><div class="hp-prog-detail"></div><div class="hp-prog-sub"></div><div class="hp-prog-meta"></div><button type="button" class="hp-prog-cancel">Batalkan</button></div>';
+      document.body.appendChild(overlay);
+      titleEl = overlay.querySelector('.hp-prog-title');
+      pctEl = overlay.querySelector('.hp-prog-pct');
+      barEl = overlay.querySelector('.hp-prog-bar');
+      detailEl = overlay.querySelector('.hp-prog-detail');
+      subEl = overlay.querySelector('.hp-prog-sub');
+      metaEl = overlay.querySelector('.hp-prog-meta');
+      cancelBtn = overlay.querySelector('.hp-prog-cancel');
+      cancelBtn.addEventListener('click', function () { if (active) active.cancel(); });
+    }
+    function begin(title, opts) {
+      ensure();
+      if (active && active.timer) clearInterval(active.timer);
+      var token = {
+        title: title || 'Memproses',
+        auto: !!(opts && opts.auto),
+        cancelled: false,
+        finished: false,
+        pct: 0,
+        detail: 'Menyiapkan...',
+        sub: '',
+        started: Date.now(),
+        controllers: [],
+        timer: null,
+        render: function () {
+          if (active !== token) return;
+          var p = Math.max(0, Math.min(100, Math.round(token.pct || 0)));
+          titleEl.textContent = token.title;
+          pctEl.textContent = p + '%';
+          barEl.style.width = p + '%';
+          detailEl.textContent = token.detail || '';
+          subEl.textContent = token.sub || '';
+          metaEl.textContent = 'Waktu berjalan: ' + ((Date.now() - token.started) / 1000).toFixed(1) + ' detik';
+        },
+        update: function (pct, detail, sub) {
+          if (pct != null) token.pct = pct;
+          if (detail != null) token.detail = detail;
+          if (sub != null) token.sub = sub;
+          token.render();
+        },
+        tick: function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 0); }); },
+        cancel: function () {
+          if (token.finished || token.cancelled) return;
+          token.cancelled = true;
+          token.detail = 'Membatalkan...';
+          cancelBtn.disabled = true;
+          cancelBtn.textContent = 'Membatalkan...';
+          token.controllers.slice().forEach(function (c) { try { c.abort(); } catch (e) {} });
+          token.render();
+        },
+        close: function () {
+          if (token.timer) clearInterval(token.timer);
+          token.timer = null;
+          if (active === token) { active = null; overlay.hidden = true; }
+        },
+        finish: async function (msg) {
+          if (token.cancelled) { await token.fail(cancelError()); return false; }
+          token.finished = true;
+          token.update(100, msg || 'Selesai', token.sub);
+          cancelBtn.disabled = true;
+          cancelBtn.textContent = 'Selesai';
+          await token.tick(token.auto ? 300 : 700);
+          token.close();
+          return true;
+        },
+        fail: async function (err) {
+          token.finished = true;
+          token.detail = token.cancelled ? 'Dibatalkan. Proses dihentikan.' : 'Gagal: ' + ((err && err.message) || err || 'tidak diketahui');
+          cancelBtn.disabled = true;
+          cancelBtn.textContent = token.cancelled ? 'Dibatalkan' : 'Gagal';
+          token.render();
+          await token.tick(900);
+          token.close();
+          return false;
+        }
+      };
+      active = token;
+      overlay.hidden = false;
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Batalkan';
+      token.render();
+      token.timer = setInterval(function () { token.render(); }, 250);
+      return token;
+    }
+    function trigger(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 1000);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }
+    async function directDownload(filename, content, mimeType) {
+      var prog = begin('Unduh: ' + filename);
+      try {
+        prog.update(15, 'Menyiapkan file', filename);
+        await prog.tick(150);
+        if (prog.cancelled) throw cancelError();
+        var blob = content instanceof Blob ? content : new Blob([content], { type: mimeType || 'application/octet-stream' });
+        prog.update(70, 'File siap', filename + ' - ' + fmtSize(blob.size));
+        await prog.tick(150);
+        if (prog.cancelled) throw cancelError();
+        prog.update(95, 'Mengirim ke folder Download', filename + ' - ' + fmtSize(blob.size));
+        trigger(blob, filename);
+        await prog.finish('Terkirim ke folder Download');
+        return 'ok';
+      } catch (e) {
+        await prog.fail(e);
+        return prog.cancelled ? 'cancelled' : 'error';
+      }
+    }
+    function prettyUrl(url) {
+      var u = String(url || '');
+      try { u = decodeURIComponent(u); } catch (e) {}
+      u = u.split('https://api.' + 'git' + 'hub.com/repos/').join('');
+      u = u.replace(/^https:\/\/raw\.githubusercontent\.com\//, '');
+      u = u.replace(/^https:\/\//, '');
+      return u.split('?')[0];
+    }
+    var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
+    if (nativeFetch && !window.__hpFetchWrapped) {
+      window.__hpFetchWrapped = true;
+      window.fetch = async function (input, init) {
+        var url = typeof input === 'string' ? input : ((input && input.url) || '');
+        var isGitHub = new RegExp('api[.]git' + 'hub[.]com|raw[.]githubusercontent[.]com').test(url);
+        var isRemote = isGitHub || /cdn\.jsdelivr\.net|cdn\.sheetjs\.com/.test(url);
+        if (!isRemote || typeof input !== 'string') return nativeFetch(input, init);
+        var method = String((init && init.method) || 'GET').toUpperCase();
+        var manual = (active && !active.auto && !active.finished) ? active : null;
+        var title = !isGitHub ? 'Mengunduh dari internet' : method === 'GET' ? 'Mengambil data dari Git' + 'Hub' : method === 'DELETE' ? 'Menghapus di Git' + 'Hub' : 'Commit / Push ke Git' + 'Hub';
+        var prog = manual || begin(title, { auto: true });
+        if (prog.cancelled) throw cancelError();
+        var ctrl = new AbortController();
+        prog.controllers.push(ctrl);
+        var opts = {};
+        if (init) { Object.keys(init).forEach(function (k) { opts[k] = init[k]; }); }
+        if (opts.signal && opts.signal.aborted) ctrl.abort();
+        else if (opts.signal && opts.signal.addEventListener) opts.signal.addEventListener('abort', function () { try { ctrl.abort(); } catch (e) {} });
+        opts.signal = ctrl.signal;
+        var bodySize = 0;
+        if (opts.body) bodySize = typeof opts.body === 'string' ? opts.body.length : (opts.body.byteLength || opts.body.size || 0);
+        var simTimer = null;
+        if (!manual) {
+          prog.update(5, method + ' ' + prettyUrl(url), bodySize ? 'Data dikirim: ' + fmtSize(bodySize) : 'Menunggu respon server...');
+          simTimer = setInterval(function () {
+            if (prog.cancelled || prog.finished) return;
+            var elapsed = Date.now() - prog.started;
+            prog.update(Math.min(90, 5 + elapsed / 30), method + ' ' + prettyUrl(url), bodySize ? 'Data dikirim: ' + fmtSize(bodySize) : 'Menunggu respon server...');
+          }, 200);
+        } else {
+          prog.sub = method + ' ' + prettyUrl(url);
+          prog.render();
+        }
+        try {
+          var res = await nativeFetch(input, opts);
+          if (prog.cancelled) throw cancelError();
+          if (!manual && res.body && res.clone) {
+            try {
+              var total = parseInt(res.headers.get('content-length') || '0', 10) || 0;
+              var reader = res.clone().body.getReader();
+              var received = 0;
+              while (true) {
+                if (prog.cancelled) { try { reader.cancel(); } catch (e) {} throw cancelError(); }
+                var part = await reader.read();
+                if (part.done) break;
+                received += part.value ? part.value.length : 0;
+                prog.update(total ? Math.min(99, received / total * 100) : Math.min(95, 50 + received / 1024), 'Menerima data', fmtSize(received) + (total ? ' dari ' + fmtSize(total) : '') + ' - ' + prettyUrl(url));
+              }
+            } catch (e) {
+              if (prog.cancelled) throw cancelError();
+            }
+          }
+          if (!manual) await prog.finish(res.ok ? (method === 'GET' ? 'Data diterima' : 'Terkirim ke Git' + 'Hub') : 'Respon diterima (HTTP ' + res.status + ')');
+          return res;
+        } catch (e) {
+          if (!manual) await prog.fail(prog.cancelled ? cancelError() : e);
+          throw prog.cancelled ? cancelError() : e;
+        } finally {
+          if (simTimer) clearInterval(simTimer);
+          var at = prog.controllers.indexOf(ctrl);
+          if (at >= 0) prog.controllers.splice(at, 1);
+        }
+      };
+    }
+    return { begin: begin, cancelError: cancelError, fmtSize: fmtSize, trigger: trigger, directDownload: directDownload };
+  })();
+  window.__hpDirectDownload = window.__hpProgress.directDownload;
   /* ============ SHARE / DOWNLOAD (DIMODIFIKASI HANYA UNTUK DUKUNG CUSTOM FOLDER) ============ */
   function shareOrDownload(filename, content, mimeType) {
     var mime = mimeType || 'text/plain;charset=utf-8';
@@ -5203,6 +5405,19 @@ findModalBackdrop.addEventListener('click', closeFindModal);
       });
     }
     setTimeout(updateFolderStatusUI, 800);
+    shareOrDownload = async function(filename, content, mimeType) {
+      var status = await window.__hpDirectDownload(filename, content, mimeType);
+      if (status === 'ok') {
+        showToast('Download dimulai: ' + filename, 'success');
+        log('Download ke folder Download: ' + filename, 'success');
+      } else if (status === 'cancelled') {
+        log('Download dibatalkan: ' + filename, 'info');
+      } else {
+        showToast('Download gagal: ' + filename, 'error');
+        log('Download gagal: ' + filename, 'error');
+      }
+      return status === 'ok';
+    };
   })();
 
 
@@ -7398,15 +7613,15 @@ function b64(u){var s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.
 function epath(p){return p.split('/').map(encodeURIComponent).join('/')}
 async function clone(url){if(busy)return;var m=url.trim().match(/github\.com[\/:]([^\/\s]+)\/([^\/\s#?]+)(?:\/tree\/([^\s#?]+))?/i);if(!m){stat('Link repo tidak valid');return}
  commit();if(P)await save();
- busy=true;try{var base=m[1]+'/'+m[2].replace(/\.git$/,'');stat('Membaca repo…');var br=m[3]?m[3].replace(/\/$/,''):(await api(base)).default_branch;var tree=await api(base+'/git/trees/'+encodeURIComponent(br)+'?recursive=1');
+ busy=true;var prog=window.__hpProgress.begin('Pull / Clone Git' + 'Hub');try{prog.update(3,'Membaca repo',m[1]+'/'+m[2]);var base=m[1]+'/'+m[2].replace(/\.git$/,'');stat('Membaca repo…');var br=m[3]?m[3].replace(/\/$/,''):(await api(base)).default_branch;var tree=await api(base+'/git/trees/'+encodeURIComponent(br)+'?recursive=1');
  var list=tree.tree.filter(function(x){return x.type==='blob'&&x.mode!=='120000'}),big=list.filter(function(x){return x.size>5e6}).length;list=list.filter(function(x){return x.size<=5e6});
  var files={},done=0,fail=0,i=0,token=window.getGitHubToken();
- async function worker(){while(i<list.length){var x=list[i++];try{var r=await fetch(token?'https://api.github.com/repos/'+base+'/git/blobs/'+x.sha:'https://raw.githubusercontent.com/'+base+'/'+epath(br)+'/'+epath(x.path),token?{headers:Object.assign(hdr(),{Accept:'application/vnd.github.raw+json'})}:{});if(!r.ok)throw 0;files[x.path]={d:decode(await r.arrayBuffer()),sha:x.sha}}catch(e){fail++}stat('Mengunduh '+(++done)+'/'+list.length)}}
- await Promise.all([1,2,3,4,5,6].map(worker));
+ async function worker(){while(i<list.length&&!prog.cancelled){var x=list[i++];try{var r=await fetch(token?'https://api.github.com/repos/'+base+'/git/blobs/'+x.sha:'https://raw.githubusercontent.com/'+base+'/'+epath(br)+'/'+epath(x.path),token?{headers:Object.assign(hdr(),{Accept:'application/vnd.github.raw+json'})}:{});if(!r.ok)throw 0;files[x.path]={d:decode(await r.arrayBuffer()),sha:x.sha}}catch(e){fail++}prog.update(list.length?Math.round((++done)/list.length*100):100,'Mengunduh file '+done+' dari '+list.length,x.path)}}
+ await Promise.all([1,2,3,4,5,6].map(worker));if(prog.cancelled)throw window.__hpProgress.cancelError();
  if(!Object.keys(files).length)throw new Error('Tidak ada file yang berhasil diunduh.');
  cur='';tabs=[];setCode('');P={id:uid(),base:base,repo:base.split('/')[1],branch:br,files:files,del:[],dirs:[]};open={};await save();chip();draw();projects();
- stat('Clone selesai: '+Object.keys(files).length+' file'+(fail?', '+fail+' gagal':'')+(big?', '+big+' file >5MB dilewati':'')+(tree.truncated?'. Repo terlalu besar, daftar terpotong':''))
- }catch(e){stat('Clone gagal: '+e.message)}busy=false}
+ await prog.finish('Clone selesai');stat('Clone selesai: '+Object.keys(files).length+' file'+(fail?', '+fail+' gagal':'')+(big?', '+big+' file >5MB dilewati':'')+(tree.truncated?'. Repo terlalu besar, daftar terpotong':''))
+ }catch(e){await prog.fail(e);stat(prog.cancelled?'Clone dibatalkan, project lama tidak diganti':'Clone gagal: '+e.message)}busy=false}
 async function push(){commit();if(busy||!changes()){stat('Tidak ada perubahan.');return}if(!P.base){stat('Project lokal: clone repo dulu untuk bisa push.');return}if(!window.getGitHubToken()){stat('Simpan token di menu GitHub dulu.');return}
  var msg=await ask('Pesan commit','Update dari HTML Playground');if(!msg)return;busy=true;try{
  while(P.del.length){var x=P.del[0];await api(P.base+'/contents/'+epath(x.path),{method:'DELETE',body:JSON.stringify({message:msg,sha:x.sha,branch:P.branch})});P.del.shift();await save()}
@@ -7446,9 +7661,9 @@ function copyName(p){var m=p.match(/^(.*?)(\.[^./]*)?$/),n=1,t;do{t=m[1]+'-salin
 function pick(title,fn){sheet(title,[['/ (folder utama)',function(){fn('')}]].concat(allDirs().map(function(d){return[d,function(){fn(d)}]})))}
 function moveTo(paths){pick('Pindahkan '+paths.length+' item ke',function(dir){var n=0,skip=0;paths.forEach(function(p){var to=(dir?dir+'/':'')+p.split('/').pop();if(to===p)return;if(P.files[to]){skip++;return}move(p,to);n++});sel={};selecting=false;done();stat(n+' dipindahkan'+(skip?', '+skip+' dilewati (nama sama)':''))})}
 async function removeMany(paths,dir){commit();var files=Object.assign({},P.files),del=P.del.slice(),dirs=(P.dirs||[]).slice(),was=cur,pid=P.id;paths.forEach(drop);undoBar(paths.length+' file dihapus',function(){if(!P||P.id!==pid)return;paths.forEach(function(k){P.files[k]=files[k]});P.del=del;P.dirs=dirs;if(!cur&&was&&P.files[was])show(was);done()});if(!cur)setCode('');if(dir)P.dirs=P.dirs.filter(function(x){return x!==dir&&x.indexOf(dir+'/')!==0});sel={};selecting=false;done()}
-function saveBlob(blob,name){var file=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&/Android|iPhone/i.test(navigator.userAgent)&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(function(){});return}var a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
-function download(p){commit();saveBlob(new Blob([bytes(P.files[p].d)],{type:MIME[ext(p)]||'application/octet-stream'}),p.split('/').pop())}
-function zip(paths,name){commit();var parts=[],dir=[],off=0;paths.forEach(function(p){var d=bytes(P.files[p].d),nm=enc.encode(p),c=crc(d),common=[[2,20],[2,0x800],[2,0],[4,0x210000],[4,c],[4,d.length],[4,d.length],[2,nm.length],[2,0]];var h=le([[4,0x04034b50]].concat(common));parts.push(h,nm,d);dir.push(le([[4,0x02014b50],[2,20]].concat(common,[[2,0],[2,0],[2,0],[4,0],[4,off]])),nm);off+=h.length+nm.length+d.length});var n=paths.length,sz=dir.reduce(function(s,a){return s+a.length},0);saveBlob(new Blob(parts.concat(dir,[le([[4,0x06054b50],[4,0],[2,n],[2,n],[4,sz],[4,off],[2,0]])]),{type:'application/zip'}),name+'.zip')}
+function saveBlob(blob,name){window.__hpProgress.trigger(blob,name)}
+async function download(p){commit();var name=p.split('/').pop();var prog=window.__hpProgress.begin('Unduh file: '+name);try{prog.update(15,'Menyiapkan file',p);await prog.tick(150);if(prog.cancelled)throw window.__hpProgress.cancelError();var blob=new Blob([bytes(P.files[p].d)],{type:MIME[ext(p)]||'application/octet-stream'});prog.update(75,'File siap',name+' - '+window.__hpProgress.fmtSize(blob.size));await prog.tick(150);if(prog.cancelled)throw window.__hpProgress.cancelError();prog.update(95,'Mengirim ke folder Download',name);saveBlob(blob,name);await prog.finish('Terkirim ke folder Download');stat('Download dimulai: '+name)}catch(e){await prog.fail(e);stat(prog.cancelled?'Download dibatalkan':'Download gagal: '+e.message)}}
+async function zip(paths,name){commit();var prog=window.__hpProgress.begin('Unduh ZIP: '+name+'.zip');var parts=[],dir=[],off=0;try{for(var zi=0;zi<paths.length;zi++){var p=paths[zi];if(prog.cancelled)throw window.__hpProgress.cancelError();prog.update(paths.length?Math.round(zi/paths.length*90):90,'Memasukkan file '+(zi+1)+' dari '+paths.length,p);await prog.tick(paths.length<=20?40:0);if(prog.cancelled)throw window.__hpProgress.cancelError();var d=bytes(P.files[p].d),nm=enc.encode(p),c=crc(d),common=[[2,20],[2,0x800],[2,0],[4,0x210000],[4,c],[4,d.length],[4,d.length],[2,nm.length],[2,0]];var h=le([[4,0x04034b50]].concat(common));parts.push(h,nm,d);dir.push(le([[4,0x02014b50],[2,20]].concat(common,[[2,0],[2,0],[2,0],[4,0],[4,off]])),nm);off+=h.length+nm.length+d.length}if(prog.cancelled)throw window.__hpProgress.cancelError();prog.update(95,'Menyusun file ZIP',paths.length+' file');await prog.tick(120);if(prog.cancelled)throw window.__hpProgress.cancelError();var n=paths.length,sz=dir.reduce(function(s,a){return s+a.length},0);var zipBlob=new Blob(parts.concat(dir,[le([[4,0x06054b50],[4,0],[2,n],[2,n],[4,sz],[4,off],[2,0]])]),{type:'application/zip'});prog.update(98,'Mengirim ke folder Download',name+'.zip - '+window.__hpProgress.fmtSize(zipBlob.size));saveBlob(zipBlob,name+'.zip');await prog.finish('ZIP terkirim ke folder Download');stat('Download ZIP dimulai: '+name+'.zip')}catch(e){await prog.fail(e);stat(prog.cancelled?'Unduh ZIP dibatalkan':'Unduh ZIP gagal: '+e.message)}}
 /* baca ZIP tanpa library */
 async function unzip(u){var v=new DataView(u.buffer,u.byteOffset,u.byteLength),e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('ZIP tidak valid');var n=v.getUint16(e+10,true),o=v.getUint32(e+16,true),out=[],total=0;for(var i=0;i<n;i++){var method=v.getUint16(o+10,true),cs=v.getUint32(o+20,true),us=v.getUint32(o+24,true),nl=v.getUint16(o+28,true),lh=v.getUint32(o+42,true),name=new TextDecoder().decode(u.subarray(o+46,o+46+nl));o+=46+nl+v.getUint16(o+30,true)+v.getUint16(o+32,true);if(/\/$/.test(name))continue;if((total+=us)>1e8)throw new Error('Isi ZIP lebih dari 100MB');var start=lh+30+v.getUint16(lh+26,true)+v.getUint16(lh+28,true),raw=u.subarray(start,start+cs);if(method===8)raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else if(method!==0)continue;out.push({name:clean(name),data:raw})}return out}
 async function addEntries(list,dir){ensure();var clash=list.filter(function(x){return P.files[(dir?dir+'/':'')+x.name]}).length;if(clash&&!await appConfirm({message:clash+' file sudah ada. Timpa?',okText:'Timpa',danger:true}))return;list.forEach(function(x){var u=x.data;put((dir?dir+'/':'')+x.name,decode(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength)))});done();stat(list.length+' file diimpor')}
