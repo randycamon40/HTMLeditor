@@ -1099,7 +1099,9 @@ textarea{background:var(--panel-3);border:1px solid var(--border);padding:12px;f
 .danger,.gh-danger{color:var(--danger)}
 .app-header{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:var(--panel);border-bottom:1px solid var(--accent)}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.brand-logo,.brand-sub,#menuBtn,#menuOverlay{display:none!important}
+.brand-logo,#menuBtn,#menuOverlay{display:none!important}
+.brand-text{display:flex;flex-direction:column;justify-content:center;line-height:1.05}
+.brand-sub{display:block;margin-top:1px;font:600 9px var(--mono);letter-spacing:.06em;color:var(--muted)}
 .brand-text>span:first-child{color:var(--text);text-shadow:2px 0 var(--hot),-2px 0 var(--accent)}
 .header-actions{display:flex;gap:6px}
 #runBtn{background:var(--hot);border-color:var(--hot);color:#fff;clip-path:var(--cut);font-family:var(--mono);letter-spacing:.1em}
@@ -1219,7 +1221,7 @@ body.zen #sub,body.preview-fs #sub{display:none}
 /* Cyberpunk HUD: statis, tanpa animasi/blur/gambar */
 .app-header{background:linear-gradient(100deg,var(--panel) 62%,transparent 62.2%),repeating-linear-gradient(-45deg,var(--hot) 0 3px,var(--panel) 3px 9px);border-bottom:2px solid var(--accent)}
 .brand-text>span:first-child{font-size:15px;color:var(--text);text-shadow:2px 0 var(--hot),-2px 0 var(--accent)}
-.brand-text>span:first-child::before{content:"//";color:var(--hot);margin-right:6px;text-shadow:none}
+.brand-text>span:first-child::before{content:"//";color:var(--hot);margin-right:0;text-shadow:none}
 #runBtn,.primary,.success,.tool-btn.accent{clip-path:var(--cut)}
 #runBtn{min-width:92px;border:0}
 #sub button,#nav button{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
