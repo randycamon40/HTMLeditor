@@ -1322,6 +1322,18 @@ body.drawer #panel-home::after{content:"";position:absolute;inset:0;background:r
 body.typing .app-header,body.zen .app-header,body.preview-fs .app-header{display:none!important}
 @media(max-height:520px){.app-header{min-height:32px;padding-top:2px;padding-bottom:2px}}
 </style>
+<style>
+.preview-stage{overflow:hidden}
+.preview-frame-wrap,.preview-frame-wrap[data-device]{width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;position:relative;overflow:hidden}
+.preview-frame-wrap::before,.preview-frame-wrap::after{display:none!important}
+.preview-frame-wrap iframe{position:absolute;top:0;left:0;border:0;border-radius:0!important;transform-origin:0 0;max-width:none}
+body.split .app-header,body.split #sub{width:var(--split)}
+body.split #panel-preview{position:fixed;top:0;bottom:0;right:0;left:calc(56px + (100vw - 56px) * var(--sn,.5));z-index:16}
+body.split #grip{position:fixed;top:0;bottom:0;left:calc(56px + (100vw - 56px) * var(--sn,.5) - 7px);z-index:17}
+body.split.preview-fs #panel-preview{left:0;z-index:30}
+#runBtn{min-height:36px;padding:0 14px}
+</style>
+<style>.preview-toolbar .device-icon{color:var(--muted)}.preview-toolbar .device-icon.active{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}</style>
 <style>.studio-sheet{padding:14px 16px 24px}</style></head>
 <body>
 
@@ -7498,7 +7510,8 @@ $('pjFind').oninput=draw;
 var gh=$('ghScanBtn');if(gh){var b=el('button','gh-btn gh-flex','Clone semua');b.type='button';b.onclick=function(){$('pjUrl').value=$('ghUrlInput').value;__hpGo('repo');clone($('pjUrl').value)};gh.parentNode.appendChild(b)}
 /* ===== Project ===== */
 var tabs=[],loading=false;
-function nextName(){var n=1;try{n=(+localStorage.getItem('hp_pn')||0)+1;localStorage.setItem('hp_pn',n)}catch(e){}return 'project #'+n}
+var names=[];
+function nextName(){var n=1;while(names.indexOf('project #'+n)>-1)n++;return 'project #'+n}
 /* kode tanpa file (mis. Pull GitHub) otomatis dibuatkan file */
 function adopt(){if(loading||cur||!code.value.trim())return;ensure();var n='index.html',i=1;while(P.files[n])n='untitled-'+(i++)+'.html';P.files[n]={d:code.value,dirty:true};show(n)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -7513,9 +7526,10 @@ function recover(){try{var x=JSON.parse(localStorage.getItem('hp_pending'));if(x
 /* cadangan sinkron saat aplikasi ditutup, sebelum IndexedDB sempat menyimpan */
 window.addEventListener('pagehide',function(){if(!P||!cur)return;commit();try{localStorage.setItem('hp_pending',JSON.stringify({id:P.id,p:cur,t:code.value}))}catch(e){}save()});
 async function openProject(id){commit();if(P)await save();var v=await db('readonly',function(s){return s.get('p:'+id)});if(!v)return;P=v.P;P.dirs=P.dirs||[];recover();cur='';tabs=v.tabs||[];open={};sel={};setCode('');var f=v.cur&&P.files[v.cur]?v.cur:P.files['index.html']?'index.html':'';if(f)show(f);else{chip();save();draw();__hpGo('repo')}projects()}
-async function newProject(){var name=await ask('Nama project','project #'+((+localStorage.getItem('hp_pn')||0)+1));if(!name)return;sheet('Isi awal',[['HTML dasar',function(){make('<!DOCTYPE html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>'+name.replace(/[<&]/g,'')+'</title>\n</head>\n<body>\n  <h1>Halo</h1>\n</body>\n</html>\n')}],['File kosong',function(){make('')}]]);
- async function make(html){commit();if(P)await save();P=null;cur='';tabs=[];open={};ensure(name);if(/^project #/.test(name))nextName();P.files['index.html']={d:html,dirty:true};show('index.html');projects()}}
-async function projects(){var box=$('prList');var all=await db('readonly',function(s){return s.getAll(IDBKeyRange.bound('p:','p:\uffff'))});var q=$('prFind').value.toLowerCase(),mode=box.dataset.mode||'all';
+async function newProject(){var name=await ask('Nama project',nextName());if(!name)return;sheet('Isi awal',[['HTML dasar',function(){make('<!DOCTYPE html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>'+name.replace(/[<&]/g,'')+'</title>\n</head>\n<body>\n  <h1>Halo</h1>\n</body>\n</html>\n')}],['File kosong',function(){make('')}]]);
+ async function make(html){commit();if(P)await save();P=null;cur='';tabs=[];open={};ensure(name);P.files['index.html']={d:html,dirty:true};show('index.html');projects()}}
+async function projects(){var box=$('prList');var all=await db('readonly',function(s){return s.getAll(IDBKeyRange.bound('p:','p:\uffff'))});names=all.filter(function(v){return !v.P.trash}).map(function(v){return v.P.repo});
+ var q=$('prFind').value.toLowerCase(),mode=box.dataset.mode||'all';
  [].forEach.call($('prTabs').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});box.textContent='';
  var list=all.map(function(v){return v.P}).filter(function(x){return (mode==='trash')===!!x.trash&&(mode!=='fav'||x.fav)&&x.repo.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.updated||0)-(a.updated||0)});
  if(!list.length)box.appendChild(el('div','pj-empty','Belum ada project di sini.'));
@@ -7595,7 +7609,7 @@ function status(){var s=$('fstat');if(!s)return;var f=P&&cur&&P.files[cur];s.tex
 function undoBar(text,fn){var u=$('undo');u.textContent='';u.appendChild(el('span','',text));var b=el('button','','Urungkan');b.onclick=function(){u.hidden=true;fn()};u.appendChild(b);u.hidden=false;clearTimeout(undoBar.t);undoBar.t=setTimeout(function(){u.hidden=true},6000)}
 window.__hpPush=function(){pushOne()};
 window.__hpCloneAsk=async function(){var u=await ask('Link repo GitHub','');if(u){note('Meng-clone…');await clone(u);__hpGo(P?'repo':'vault')}};
-window.__hpMore=function(){sheet('Lainnya',[['Salin',function(){$('copyAllBtn').click()}],['Import file',function(){importer('pjIn')}],['Cari & Ganti',function(){__hpGo('find')}],['Batch',function(){$('batchBtn').click()}],['Analisis & format',function(){__hpGo('tools')}],['Unduh HTML',function(){$('saveBtn').click()}],['Pulihkan sebelum push',function(){if(cur)restore(cur)}],['Kunci / buka edit',function(){$('editToggleBtn').click()}],['Hapus isi file',function(){var p=cur,old=code.value;if(!p)return;setCode('');cur=p;commit();chip();paint();undoBar('Isi file dikosongkan',function(){if(cur===p){code.value=old;code.dispatchEvent(new Event('input',{bubbles:true}))}})},true]])};
+window.__hpMore=function(){sheet('Lainnya',[['Salin',function(){$('copyAllBtn').click()}],['Import file',function(){importer('pjIn')}],['Cari & Ganti',function(){__hpGo('find')}],['Analisis & format',function(){__hpGo('tools')}],['Unduh HTML',function(){$('saveBtn').click()}],['Pulihkan sebelum push',function(){if(cur)restore(cur)}],['Kunci / buka edit',function(){$('editToggleBtn').click()}],['Hapus isi file',function(){var p=cur,old=code.value;if(!p)return;setCode('');cur=p;commit();chip();paint();undoBar('Isi file dikosongkan',function(){if(cur===p){code.value=old;code.dispatchEvent(new Event('input',{bubbles:true}))}})},true]])};
 })();
 </script>
 <script id="shell">
@@ -7615,7 +7629,8 @@ function tool(label,path,fn,id){var x=mk('button',id);x.innerHTML='<svg viewBox=
 tool('File','M3 6h6l2 2h10v11H3z',function(){__hpGo('repo')});
 tool('Tempel','M9 4h6v3H9zM6 6h3m6 0h3v15H6V6',function(){$('pasteBtn').click()});
 tool('Push','M12 19V5m-6 6l6-6 6 6',function(){__hpPush()});
-tool('RUN','M7 5v14l11-7z',run,'runBtn');
+tool('Batch','M13 3L5 13h6l-1 8 8-11h-6z',function(){$('batchBtn').click()});
+var rb=mk('button','runBtn','▶ RUN');rb.onclick=run;document.querySelector('.header-actions').appendChild(rb);
 tool('Lainnya','M5 12h.01M12 12h.01M19 12h.01',function(){__hpMore()});
 home.appendChild(bar);
 var G=[
@@ -7663,7 +7678,7 @@ window.__hpTab=function(tab){tabNow=tab;var split=b.classList.contains('split');
  if(!split&&tab!=='preview'&&tab!=='repo')$('previewFrame').removeAttribute('srcdoc')};
 function layout(){b.classList.toggle('split',mq.matches);__hpGo(tabNow);if(mq.matches)__hpRender()}
 mq.addEventListener?mq.addEventListener('change',layout):mq.addListener(layout);
-grip.onpointerdown=function(e){grip.setPointerCapture(e.pointerId);$('panel-preview').style.pointerEvents='none';grip.onpointermove=function(ev){var r=main.getBoundingClientRect();document.documentElement.style.setProperty('--split',Math.min(70,Math.max(30,(ev.clientX-r.left)/r.width*100))+'%')}};
+grip.onpointerdown=function(e){grip.setPointerCapture(e.pointerId);$('panel-preview').style.pointerEvents='none';grip.onpointermove=function(ev){var r=main.getBoundingClientRect();var v=Math.min(70,Math.max(30,(ev.clientX-r.left)/r.width*100));document.documentElement.style.setProperty('--split',v+'%');document.documentElement.style.setProperty('--sn',v/100);fit()}};
 grip.onpointerup=grip.onpointercancel=function(){grip.onpointermove=null;$('panel-preview').style.pointerEvents=''};
 code.addEventListener('input',function(){clearTimeout(t);if(auto&&b.classList.contains('split')&&code.value.length<150000)t=setTimeout(__hpRender,1500)});
 /* matikan proses Live mini saat ditutup */
@@ -7675,7 +7690,12 @@ document.addEventListener('focusin',function(e){if(!b.classList.contains('split'
 document.addEventListener('focusout',function(){setTimeout(function(){if(!document.activeElement.matches('textarea,input'))b.classList.remove('typing')},100)});
 if(code.readOnly)$('editToggleBtn').click();
 document.querySelectorAll('.tab-panel button,.tab-panel label,.field-label-row span').forEach(function(x){x.childNodes.forEach(function(n){if(n.nodeType===3)n.textContent=n.textContent.replace(/[\u{1F300}-\u{1FAFF}\u270F]\uFE0F?\s*/gu,'')})});
-gutter();layout();if(!b.classList.contains('split'))__hpGo('home');
+/* preview mengisi penuh; Tablet/Desktop dirender di lebar asli lalu diperkecil */
+var wrapEl=document.querySelector('.preview-frame-wrap');
+function fit(){var d=wrapEl.getAttribute('data-device'),w=d==='tablet'?768:d==='desktop'?1280:0,W=wrapEl.clientWidth,H=wrapEl.clientHeight;if(!W)return;[$('previewFrame'),$('srvFrame')].forEach(function(f){var k=w?Math.min(1,W/w):1;f.style.width=w?w+'px':'100%';f.style.height=w?H/k+'px':'100%';f.style.transform=k<1?'scale('+k+')':'';f.style.left=w&&W>w?(W-w)/2+'px':'0'})}
+if(window.ResizeObserver)new ResizeObserver(fit).observe(wrapEl);
+new MutationObserver(fit).observe(wrapEl,{attributes:true,attributeFilter:['data-device']});
+gutter();layout();fit();if(!b.classList.contains('split'))__hpGo('home');
 b.classList.add('boot');setTimeout(function(){b.classList.remove('boot')},3500);
 })();
 </script>
