@@ -1,4 +1,4 @@
-const CACHE_NAME = 'htmleditor-v17.0.0';
+const CACHE_NAME = 'htmleditor-v17.0.1';
 const PREVIEW_CACHE = 'hp-preview';
 // Path relatif, supaya jalan di GitHub Pages (username.github.io/nama-repo/)
 const CACHE_ASSETS = [
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.open(PREVIEW_CACHE)
         .then((c) => c.match(key))
-        .then((r) => r || new Response('404: file tidak ada di project', {
+        .then((r) => r || new Response('404: file tidak ada di project: ' + url.pathname.split('/__preview/')[1], {
           status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         }))
     );
