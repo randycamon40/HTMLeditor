@@ -1259,6 +1259,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{wi
 #srvFrame{display:none;width:100%;height:100%;border:0;background:#fff}body.server #srvFrame{display:block}body.server #previewFrame{display:none}
 </style>
 <style>.toast{background:var(--panel-2)!important;color:var(--text)!important;clip-path:none!important}</style>
+<style>body.big #codeArea{white-space:pre!important}body.nofile #sub>div:first-child{display:flex}body.nofile #sub>div:first-child[hidden]{display:none}body.nofile #sub>div:first-child button:not(:first-child){display:none}</style>
 <style>.studio-sheet{padding:14px 16px 24px}</style></head>
 <body>
 
@@ -3978,7 +3979,8 @@ if (matchInfoTimer) clearTimeout(matchInfoTimer);
     if (historyIndex >= 0 && history[historyIndex].value === s.value) return;
     history = history.slice(0, historyIndex + 1);
     history.push(s);
-    if (history.length > MAX_HISTORY) history.shift();
+    var cap = Math.min(MAX_HISTORY, Math.max(5, Math.floor(4e6 / (s.value.length || 1))));
+    while (history.length > cap) history.shift();
     historyIndex = history.length - 1;
     updateUndoRedoUI();
   }
@@ -4080,7 +4082,7 @@ window.addEventListener('pagehide', function() { flushHistoryTimer(); saveCode()
 /* ============ SYNC ANTAR TAB ============ */
 window.addEventListener('storage', async function(e) {
   if (!e.key) return;
-  if (e.key === STORAGE_CODE) {
+  if (e.key === STORAGE_CODE) { return; /* editor mengikuti file project, bukan tab lain */
     var newCode = e.newValue || '';
     if (codeArea.value === newCode) return;
     if (document.activeElement === codeArea) {
@@ -7339,10 +7341,10 @@ function le(a){var o=[];a.forEach(function(x){for(var i=0;i<x[0];i++)o.push((x[1
 function changes(){return P?Object.keys(P.files).filter(function(k){return P.files[k].dirty}).length+P.del.length:0}
 function chip(){var c=$('pjChip');c.hidden=!cur;c.textContent=cur?P.repo+' / '+cur:''}
 function touch(f,v){if(f.orig===undefined&&f.sha)f.orig=f.d;f.d=v;f.dirty=f.orig===undefined||f.orig!==v||!f.sha}
-function commit(){if(!P||!cur||!P.files[cur])return;var f=P.files[cur];if(f.d!==code.value){touch(f,code.value);clearTimeout(timer);timer=setTimeout(function(){save();draw()},800)}}
+function commit(){if(!P||!cur||!P.files[cur])return;var f=P.files[cur];if(f.d!==code.value){touch(f,code.value);clearTimeout(timer);timer=setTimeout(function(){save();draw()},600)}}
 function detach(){if(!cur)return;commit();cur='';chip();draw()}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(tag==='button')e.type='button';return e}
-function ensure(name){if(!P)P={id:uid(),base:'',repo:name||'project',branch:'main',files:{},del:[],dirs:[]};P.dirs=P.dirs||[];return P}
+function ensure(name){if(!P)P={id:uid(),base:'',repo:name||nextName(),branch:'main',files:{},del:[],dirs:[]};P.dirs=P.dirs||[];return P}
 function clean(p){return String(p).replace(/\\/g,'/').split('/').filter(function(x){return x&&x!=='.'&&x!=='..'}).join('/')}
 function ext(p){return p.split('.').pop().toLowerCase()}
 function size(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'}
@@ -7353,7 +7355,7 @@ function done(){save();draw()}
 function sheet(title,items){var box=$('sheetBox');box.textContent='';box.appendChild(el('b','',title));items.forEach(function(it){if(!it)return;var b=el('button',it[2]?'danger':'',it[0]);b.onclick=function(){$('sheet').hidden=true;it[1]()};box.appendChild(b)});var c=el('button','','Batal');c.onclick=function(){$('sheet').hidden=true};box.appendChild(c);$('sheet').hidden=false}
 $('sheet').onclick=function(e){if(e.target===this)this.hidden=true};
 /* operasi file */
-function show(path){var f=P.files[path];if(typeof f.d!=='string'||/^(pdf|docx|xlsx|xls|ods|zip|png|jpe?g|gif|webp|ico|bmp|mp[34]|wav|ogg|webm)$/.test(ext(path))){view(path);return}commit();if(tabs.indexOf(path)<0)tabs.push(path);cur='';code.value=f.d;code.dispatchEvent(new Event('input',{bubbles:true}));if(window.__hpReset)__hpReset();cur=path;chip();save();draw();__hpGo('home');if(document.body.classList.contains('split'))__hpRender()}
+function show(path){var f=P.files[path];if(typeof f.d!=='string'||/^(pdf|docx|xlsx|xls|ods|zip|png|jpe?g|gif|webp|ico|bmp|mp[34]|wav|ogg|webm)$/.test(ext(path))){view(path);return}commit();if(tabs.indexOf(path)<0)tabs.push(path);cur='';setCode(f.d);cur=path;chip();save();draw();__hpGo('home');if(document.body.classList.contains('split'))__hpRender()}
 function drop(path){var f=P.files[path];if(!f)return;if(f.sha)P.del.push({path:path,sha:f.sha});delete P.files[path];if(cur===path){cur='';chip()}}
 function put(path,d){var f=P.files[path];if(f){touch(f,d)}else P.files[path]={d:d,dirty:true};if(cur===path){cur='';show(path)}}
 function move(from,to){if(from===to||!P.files[from])return;commit();var f=P.files[from],was=cur===from,at=tabs.indexOf(from);if(at>-1)tabs[at]=to;drop(from);P.files[to]={d:f.d,dirty:true};if(was){cur=to;chip()}}
@@ -7366,7 +7368,7 @@ async function renameDir(d){var to=clean(await ask('Path folder baru',d));if(!to
 function copyName(p){var m=p.match(/^(.*?)(\.[^./]*)?$/),n=1,t;do{t=m[1]+'-salinan'+(n>1?n:'')+(m[2]||'');n++}while(P.files[t]);return t}
 function pick(title,fn){sheet(title,[['/ (folder utama)',function(){fn('')}]].concat(allDirs().map(function(d){return[d,function(){fn(d)}]})))}
 function moveTo(paths){pick('Pindahkan '+paths.length+' item ke',function(dir){var n=0,skip=0;paths.forEach(function(p){var to=(dir?dir+'/':'')+p.split('/').pop();if(to===p)return;if(P.files[to]){skip++;return}move(p,to);n++});sel={};selecting=false;done();stat(n+' dipindahkan'+(skip?', '+skip+' dilewati (nama sama)':''))})}
-async function removeMany(paths,dir){if(!await appConfirm({message:'Hapus '+(dir?'folder '+dir+' beserta '+paths.length+' file':paths.length+' file')+'?',okText:'Hapus',danger:true}))return;paths.forEach(drop);if(dir)P.dirs=P.dirs.filter(function(x){return x!==dir&&x.indexOf(dir+'/')!==0});sel={};selecting=false;done()}
+async function removeMany(paths,dir){if(!await appConfirm({message:'Hapus '+(dir?'folder '+dir+' beserta '+paths.length+' file':paths.length+' file')+'?',okText:'Hapus',danger:true}))return;paths.forEach(drop);if(!cur)setCode('');if(dir)P.dirs=P.dirs.filter(function(x){return x!==dir&&x.indexOf(dir+'/')!==0});sel={};selecting=false;done()}
 function saveBlob(blob,name){var file=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&/Android|iPhone/i.test(navigator.userAgent)&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(function(){});return}var a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
 function download(p){commit();saveBlob(new Blob([bytes(P.files[p].d)],{type:MIME[ext(p)]||'application/octet-stream'}),p.split('/').pop())}
 function zip(paths,name){commit();var parts=[],dir=[],off=0;paths.forEach(function(p){var d=bytes(P.files[p].d),nm=enc.encode(p),c=crc(d),common=[[2,20],[2,0x800],[2,0],[4,0x210000],[4,c],[4,d.length],[4,d.length],[2,nm.length],[2,0]];var h=le([[4,0x04034b50]].concat(common));parts.push(h,nm,d);dir.push(le([[4,0x02014b50],[2,20]].concat(common,[[2,0],[2,0],[2,0],[4,0],[4,off]])),nm);off+=h.length+nm.length+d.length});var n=paths.length,sz=dir.reduce(function(s,a){return s+a.length},0);saveBlob(new Blob(parts.concat(dir,[le([[4,0x06054b50],[4,0],[2,n],[2,n],[4,sz],[4,off],[2,0]])]),{type:'application/zip'}),name+'.zip')}
@@ -7432,18 +7434,24 @@ $('pjClone').onclick=function(){clone($('pjUrl').value)};
 $('pjFind').oninput=draw;
 var gh=$('ghScanBtn');if(gh){var b=el('button','gh-btn gh-flex','Clone semua');b.type='button';b.onclick=function(){$('pjUrl').value=$('ghUrlInput').value;__hpGo('repo');clone($('pjUrl').value)};gh.parentNode.appendChild(b)}
 /* ===== Project ===== */
-var tabs=[];
+var tabs=[],loading=false;
+function nextName(){var n=1;try{n=(+localStorage.getItem('hp_pn')||0)+1;localStorage.setItem('hp_pn',n)}catch(e){}return 'project #'+n}
+/* kode tanpa file (mis. Pull GitHub) otomatis dibuatkan file */
+function adopt(){if(loading||cur||!code.value.trim())return;ensure();var n='index.html',i=1;while(P.files[n])n='untitled-'+(i++)+'.html';P.files[n]={d:code.value,dirty:true};show(n)}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function setCode(v){code.value=v;code.dispatchEvent(new Event('input',{bubbles:true}));if(window.__hpReset)__hpReset()}
+function setCode(v){loading=true;code.value=v;code.dispatchEvent(new Event('input',{bubbles:true}));if(window.__hpReset)__hpReset();loading=false}
 function paint(){var w=$('welcome'),bar=$('tabs');tabs=tabs.filter(function(p){return P&&P.files[p]});bar.textContent='';
  if(P){var ex=el('button','',P.repo+' ▸');ex.onclick=function(){__hpGo('repo')};bar.appendChild(ex)}
  tabs.forEach(function(p){var t=el('span','tab'+(p===cur?' on':'')),n=el('button','',(P.files[p].dirty?'● ':'')+p.split('/').pop()),x=el('button','','×');n.onclick=function(){show(p)};x.setAttribute('aria-label','Tutup '+p);x.onclick=function(){commit();tabs.splice(tabs.indexOf(p),1);if(p===cur){cur='';var nx=tabs[tabs.length-1];if(nx)show(nx);else{setCode('');save();chip();paint()}}else paint()};t.append(n,x);bar.appendChild(t)});
  w.hidden=!!cur;document.body.classList.toggle('nofile',!cur);if(cur)return;w.textContent='';w.appendChild(el('h2','',P?P.repo:'Mulai project'));w.appendChild(el('p','',P?'Pilih atau buat file untuk mulai menulis kode.':'Setiap kode disimpan sebagai file di dalam project.'));
- (P?[['File baru',function(){newFile('')}],['Buka Explorer',function(){__hpGo('repo')}],['Import file',function(){importer('pjIn')}]]:[['Project baru',newProject],['Buka project',function(){__hpGo('vault')}],['Import ZIP',function(){importer('pjInZip')}],['Import file',function(){importer('pjIn')}],['Clone GitHub',function(){__hpGo('repo');$('pjUrl').focus()}]]).forEach(function(a,i){var b=el('button',i?'':'primary',a[0]);b.onclick=a[1];w.appendChild(b)})}
+ (P?[['File baru',function(){newFile('')}],['Buka Explorer',function(){__hpGo('repo')}],['Import file',function(){importer('pjIn')}]]:[['Project baru',newProject],['File baru',function(){newFile('')}],['Buka project',function(){__hpGo('vault')}],['Import ZIP',function(){importer('pjInZip')}],['Import file',function(){importer('pjIn')}],['Clone GitHub',function(){__hpGo('repo');$('pjUrl').focus()}]]).forEach(function(a,i){var b=el('button',i?'':'primary',a[0]);b.onclick=a[1];w.appendChild(b)})}
 function closeProject(){commit();var s=P?save():Promise.resolve();P=null;cur='';tabs=[];sel={};setCode('');chip();s.then(function(){return db('readwrite',function(o){return o.delete('last')})}).then(function(){draw();projects()})}
-async function openProject(id){commit();if(P)await save();var v=await db('readonly',function(s){return s.get('p:'+id)});if(!v)return;P=v.P;P.dirs=P.dirs||[];cur='';tabs=v.tabs||[];open={};sel={};setCode('');var f=v.cur&&P.files[v.cur]?v.cur:P.files['index.html']?'index.html':'';if(f)show(f);else{chip();save();draw();__hpGo('repo')}projects()}
-async function newProject(){var name=await ask('Nama project','project-baru');if(!name)return;sheet('Isi awal',[['HTML dasar',function(){make('<!DOCTYPE html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>'+name.replace(/[<&]/g,'')+'</title>\n</head>\n<body>\n  <h1>Halo</h1>\n</body>\n</html>\n')}],['File kosong',function(){make('')}]]);
- async function make(html){commit();if(P)await save();P=null;cur='';tabs=[];open={};ensure(name);P.files['index.html']={d:html,dirty:true};show('index.html');projects()}}
+function recover(){try{var x=JSON.parse(localStorage.getItem('hp_pending'));if(x&&x.id===P.id&&P.files[x.p]&&P.files[x.p].d!==x.t)touch(P.files[x.p],x.t);if(x&&x.id===P.id){localStorage.removeItem('hp_pending');save()}}catch(e){}}
+/* cadangan sinkron saat aplikasi ditutup, sebelum IndexedDB sempat menyimpan */
+window.addEventListener('pagehide',function(){if(!P||!cur)return;commit();try{localStorage.setItem('hp_pending',JSON.stringify({id:P.id,p:cur,t:code.value}))}catch(e){}save()});
+async function openProject(id){commit();if(P)await save();var v=await db('readonly',function(s){return s.get('p:'+id)});if(!v)return;P=v.P;P.dirs=P.dirs||[];recover();cur='';tabs=v.tabs||[];open={};sel={};setCode('');var f=v.cur&&P.files[v.cur]?v.cur:P.files['index.html']?'index.html':'';if(f)show(f);else{chip();save();draw();__hpGo('repo')}projects()}
+async function newProject(){var name=await ask('Nama project','project #'+((+localStorage.getItem('hp_pn')||0)+1));if(!name)return;sheet('Isi awal',[['HTML dasar',function(){make('<!DOCTYPE html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>'+name.replace(/[<&]/g,'')+'</title>\n</head>\n<body>\n  <h1>Halo</h1>\n</body>\n</html>\n')}],['File kosong',function(){make('')}]]);
+ async function make(html){commit();if(P)await save();P=null;cur='';tabs=[];open={};ensure(name);if(/^project #/.test(name))nextName();P.files['index.html']={d:html,dirty:true};show('index.html');projects()}}
 async function projects(){var box=$('prList');var all=await db('readonly',function(s){return s.getAll(IDBKeyRange.bound('p:','p:\uffff'))});var q=$('prFind').value.toLowerCase(),mode=box.dataset.mode||'all';
  [].forEach.call($('prTabs').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});box.textContent='';
  var list=all.map(function(v){return v.P}).filter(function(x){return (mode==='trash')===!!x.trash&&(mode!=='fav'||x.fav)&&x.repo.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (b.updated||0)-(a.updated||0)});
@@ -7472,7 +7480,9 @@ $('refreshBtn').addEventListener('click',function(){if(server)fill().then(functi
 code.addEventListener('input',function(){clearTimeout(srvTimer);if(server&&document.body.classList.contains('split'))srvTimer=setTimeout(function(){fill().then(function(){sf.contentWindow.location.reload()})},1500)});
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('service.worker.js').catch(function(){});
 /* ===== sinkron editor <-> file ===== */
-code.addEventListener('input',commit);
+code.addEventListener('input',function(){commit();if(!cur&&!loading)setTimeout(adopt,0)});
+window.__hpNewFile=function(){newFile('')};
+$('askI').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('askOk').click()}});
 document.addEventListener('click',function(){setTimeout(commit,50)},true);
 document.addEventListener('change',function(e){if(e.target.id!=='fileInput')return;e.stopPropagation();var fs=Array.from(e.target.files);Promise.all(fs.map(async function(f){return{name:f.name,data:new Uint8Array(await f.arrayBuffer())}})).then(async function(l){e.target.value='';if(!l.length)return;await addEntries(l,'');show(l[0].name)})},true);
 document.addEventListener('visibilitychange',function(){if(document.hidden&&P){commit();save()}});
@@ -7503,7 +7513,7 @@ function run(){b.classList.remove('zen');__hpRun()}
 var rb=mk('button','runBtn','▶ RUN');document.querySelector('.header-actions').appendChild(rb);rb.onclick=run;
 /* sub-navigasi per kategori */
 var G=[
- {t:['home'],i:[['Salin',click('copyAllBtn')],['Tempel',click('pasteBtn')],['Import',click('importBtn')],['Simpan',click('saveBtn')],['Hapus',click('clearBtn')],['Batch',click('batchBtn')]]},
+ {t:['home'],i:[['+ File',function(){__hpNewFile()}],['Salin',click('copyAllBtn')],['Tempel',click('pasteBtn')],['Import',click('importBtn')],['Simpan',click('saveBtn')],['Hapus',click('clearBtn')],['Batch',click('batchBtn')]]},
  {t:['repo','vault'],i:[['File','repo'],['Project','vault']]},
  {t:['find','batchreplace'],i:[['Cari','find'],['Batch','batchreplace']],n:{find:'promptBtn',batchreplace:'promptBatchBtn'}},
  {t:['tools'],i:[['Analisis','tools'],['Studio',click('studioBtn')],['Live mini',click('saveHtmlBtn')],['Buka di browser',function(){document.querySelector('[data-action=open-browser]').click()}]]},
@@ -7528,10 +7538,12 @@ var nav=mk('nav','nav');Object.keys(I).forEach(function(k){var x=mk('button');x.
 var exit=mk('button','zenExit','Keluar fokus');exit.onclick=function(){b.classList.remove('zen')};b.appendChild(exit);
 /* nomor baris (opsional) + Tab/indent */
 var row=mk('div','edRow'),g=mk('pre','gutter'),last=0;code.parentNode.insertBefore(row,code);row.append(g,code);
-function gutter(){code.wrap=b.classList.contains('nums')?'off':'soft';if(!b.classList.contains('nums'))return;var v=code.value,n=1,i=-1;while((i=v.indexOf('\n',i+1))>-1)n++;if(n!==last){last=n;var s='';for(var j=1;j<=n;j++)s+=j+'\n';g.textContent=s}g.scrollTop=code.scrollTop}
+function gutter(){var big=code.value.length>150000;if(big!==b.classList.contains('big'))b.classList.toggle('big',big);var w=big||b.classList.contains('nums')?'off':'soft';if(code.wrap!==w)code.wrap=w;if(!b.classList.contains('nums'))return;var v=code.value,n=1,i=-1;while((i=v.indexOf('\n',i+1))>-1)n++;if(n!==last){last=n;var s='';for(var j=1;j<=n;j++)s+=j+'\n';g.textContent=s}g.scrollTop=code.scrollTop}
 
 new Set(['input','focus','scroll']).forEach(function(ev){code.addEventListener(ev,gutter,{passive:true})});
-code.addEventListener('keydown',function(e){if(code.readOnly||(e.key!=='Tab'&&e.key!=='Enter')||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();var s=code.selectionStart,line=code.value.slice(code.value.lastIndexOf('\n',s-1)+1,s);code.setRangeText(e.key==='Tab'?'  ':'\n'+line.match(/^[ \t]*/)[0],s,code.selectionEnd,'end');code.dispatchEvent(new Event('input',{bubbles:true}))});
+code.addEventListener('keydown',function(e){if(code.readOnly||b.classList.contains('big')||(e.key!=='Tab'&&e.key!=='Enter')||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;var s=code.selectionStart,line=code.value.slice(code.value.lastIndexOf('\n',s-1)+1,s),ins=e.key==='Tab'?'  ':'\n'+line.match(/^[ \t]*/)[0];if(ins==='\n')return;e.preventDefault();document.execCommand('insertText',false,ins)});
+/* mode file besar: tanpa bungkus baris agar layout ringan */
+code.addEventListener('paste',function(e){var t=e.clipboardData&&e.clipboardData.getData('text');if(t&&t.length+code.value.length>150000){b.classList.add('big');code.wrap='off'}});
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}else if(e.key==='Escape')b.classList.remove('zen')});
 var grip=mk('div','grip');main.appendChild(grip);
 window.__hpTab=function(tab){tabNow=tab;var split=b.classList.contains('split');
