@@ -565,7 +565,6 @@
     if(bEl)bEl.addEventListener('input',syncTargetSummary);
     if(pEl)pEl.addEventListener('input',syncTargetSummary);
 
-    var defRepoUrl='https://github.com/randycamon40?tab=repositories';
     if(uInp&&!String(uInp.value||'').trim()){
       uInp.value='';
       uInp.dispatchEvent(new Event('input',{bubbles:true}));
@@ -587,15 +586,6 @@
       loadBtn.className='gh-btn';
       loadBtn.textContent='List Repo';
       loadBtn.title='Ambil daftar repository akun';
-
-      var webBtn=document.createElement('a');
-      webBtn.id='ghOpenAllReposLink';
-      webBtn.className='gh-btn gh-link';
-      webBtn.href=defRepoUrl;
-      webBtn.target='_blank';
-      webBtn.rel='noopener noreferrer';
-      webBtn.textContent='Buka Web';
-      webBtn.title='Buka daftar semua repo di browser';
 
       loadBtn.addEventListener('click',async function(){
         var tok=(typeof window.getGitHubToken==='function')?window.getGitHubToken():'';
@@ -633,7 +623,6 @@
 
       hRow.appendChild(rPick);
       hRow.appendChild(loadBtn);
-      hRow.appendChild(webBtn);
       uInp.insertAdjacentElement('afterend',hRow);
     }
 
