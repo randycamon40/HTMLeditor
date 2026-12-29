@@ -1,8 +1,10 @@
-const CACHE_NAME = 'htmleditor-v17.0.2';
+const CACHE_NAME = 'htmleditor-v19.0.0';
 const PREVIEW_CACHE = 'hp-preview';
 // Path relatif, supaya jalan di GitHub Pages (username.github.io/nama-repo/)
 const CACHE_ASSETS = [
-  './', './index.html', './manifest.json', './icon-192.png', './icon-512.png'
+  './css/style.css', './js/init.js', './js/init-2.js', './js/github.js', './js/app.js', './js/studio.js', './js/project-git.js', './js/batch.js', './js/init-3.js', './js/ai-provider.js', './js/layout.js', './js/ai-tools.js', './js/ai-chat.js', './js/secret-guard.js',
+  './', './index.html', './manifest.json', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
+  './js/vendor/jszip.min.js', './js/vendor/mammoth.browser.min.js', './js/vendor/xlsx.full.min.js', './js/vendor/pdf.min.js', './js/vendor/pdf.worker.min.js'
 ];
 
 self.addEventListener('install', (event) => {
