@@ -41,9 +41,7 @@
     </button>
   </div>
 </header>
-
 <div class="toast-container" id="toastContainer" aria-live="polite"></div>
-
 <main class="app-main">
 
   <!-- ============ HOME ============ -->
@@ -57,7 +55,6 @@
           </div>
           <span class="save-status" id="saveStatus"><span class="dot"></span><span class="label">Tersimpan</span></span>
         </div>
-
         <div class="code-row code-row-1">
           <button class="mini-btn mode-btn" id="editToggleBtn" type="button" title="Edit on/off - kunci/buka edit HTML">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -73,18 +70,13 @@
             </svg>
             <span id="keyboardToggleLabel">Kbd ON</span>
           </button>
-
           <span class="code-divider"></span>
-
           <button class="mini-btn text-btn" id="copyAllBtn" title="Copy semua kode">Copy</button>
           <button class="mini-btn text-btn" id="pasteBtn" title="Paste dari clipboard">Paste</button>
           <button class="mini-btn text-btn" id="batchBtn" title="Batch Replace — paste hasil AI sekali, apply sekaligus">Batch</button>
-
           <span class="code-divider"></span>
-
           <button class="mini-btn text-btn save-html-btn" id="saveHtmlBtn" type="button" title="Live Preview Mini">Live</button>
         </div>
-
         <div class="code-row code-row-2">
           <button class="mini-btn" id="findJumpBtn" title="Cari teks di beranda">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -92,9 +84,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
           </button>
-
           <span class="code-divider"></span>
-
           <button class="mini-btn" id="undoBtn" title="Undo" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="1 4 1 10 7 10"></polyline>
@@ -107,9 +97,7 @@
               <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
             </svg>
           </button>
-
           <span class="code-divider"></span>
-
           <button class="mini-btn import-btn" id="importBtn" title="Import file HTML">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -122,9 +110,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"></path><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"></path></svg>
             <span>Vault</span>
           </button>
-
           <span class="code-divider"></span>
-
           <div class="font-size-wrap">
             <button class="mini-btn font-size-btn" id="fontSizeBtn" type="button" title="Ukuran font editor">
               <span id="fontDisplay">13</span>
@@ -134,7 +120,6 @@
               <button class="font-size-menu-btn" id="fontIncBtn" type="button" title="Perbesar font">A+</button>
             </div>
           </div>
-
           <button class="mini-btn danger" id="clearBtn" title="Hapus semua">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"></polyline>
@@ -143,7 +128,6 @@
           </button>
         </div>
       </div>
-
       <div class="file-info" id="fileInfo" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -152,10 +136,8 @@
         <span class="fname" id="fileName">-</span>
         <button class="clear-file" id="clearFileBtn" title="Lupakan file">✕</button>
       </div>
-
       <div id="tabs"></div><div id="welcome" hidden></div><div id="pjChip" hidden></div>
 <textarea id="codeArea" placeholder="Paste atau tulis kode HTML di sini..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-
       <div class="symbar" id="symbar" aria-label="Simbol cepat"><button class="sym-btn sym-studio" id="studioBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg> Studio</button><button class="sym-btn" type="button" data-ins="\t" data-back="0">Tab</button><button class="sym-btn" type="button" data-ins="<>" data-back="1">&lt;&gt;</button><button class="sym-btn" type="button" data-ins="</" data-back="0">&lt;/</button><button class="sym-btn" type="button" data-ins="/>" data-back="0">/&gt;</button><button class="sym-btn" type="button" data-ins="=" data-back="0">=</button><button class="sym-btn" type="button" data-ins="&quot;&quot;" data-back="1">""</button><button class="sym-btn" type="button" data-ins="{}" data-back="1">{}</button><button class="sym-btn" type="button" data-ins="()" data-back="1">()</button><button class="sym-btn" type="button" data-ins=";" data-back="0">;</button><button class="sym-btn" type="button" data-ins=":" data-back="0">:</button><button class="sym-btn" type="button" data-ins="#" data-back="0">#</button></div>
       <div class="arrow-nav">
         <button class="arrow-btn" data-move="left" type="button" title="Geser ke kiri">◀</button>
@@ -165,7 +147,6 @@
         <button class="arrow-btn" data-move="right" type="button" title="Geser ke kanan">▶</button>
       </div>
     </div>
-
     <input type="file" id="fileInput" accept=".html,.htm,.txt,text/html" hidden>
   </section>
 
@@ -248,15 +229,12 @@
 
   <!-- ============ FIND ============ -->
   <section class="tab-panel" id="panel-find" hidden>
-
     <div class="match-info" id="matchInfo">Masukkan teks untuk mencari</div>
-
     <div class="match-nav" id="matchNav" hidden>
       <button class="match-nav-btn" id="matchPrevBtn" type="button" title="Sebelumnya">◀</button>
       <span class="match-nav-counter" id="matchCounter">1 / 1</span>
       <button class="match-nav-btn" id="matchNextBtn" type="button" title="Berikutnya">▶</button>
     </div>
-
     <div class="find-actions">
       <button class="btn compact" id="replaceOneBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -280,7 +258,6 @@
         Hapus Semua
       </button>
     </div>
-
     <div class="field-group">
       <div class="field-label-row">
         <label for="findInput">🔍 Cari teks</label>
@@ -304,7 +281,6 @@
       </div>
       <textarea id="findInput" class="field-input" rows="1" placeholder="Teks yang ingin dicari... (bisa multi-baris)" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
     </div>
-
     <div class="opt-chips" id="optChips">
       <button class="opt-chip" data-opt="case" type="button">
         <span class="opt-chip-label">Aa</span>
@@ -323,7 +299,6 @@
         <span class="opt-chip-text">Pintar</span>
       </button>
     </div>
-
     <div class="field-group">
       <div class="field-label-row">
         <label for="replaceInput">✏️ Ganti dengan</label>
@@ -354,7 +329,6 @@
       </div>
       <textarea id="replaceInput" class="field-input" rows="1" placeholder="Teks pengganti... (bisa multi-baris)" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
     </div>
-
     <div class="find-preview" id="findPreview">
       <div class="find-preview-header">
         <span class="find-preview-title">
@@ -370,9 +344,7 @@
         <div class="find-preview-empty">Ketik di kolom "Cari teks" untuk melihat pratinjau</div>
       </div>
     </div>
-
     <div class="find-footer">HTMLeditor v3.0 by <span class="brand-name">Randy CreativeTech</span> @2026</div>
-
   </section>
 
   <!-- ============ TOOLS ============ -->
@@ -386,10 +358,8 @@
       </div>
     </div>
     <div class="br-sub">Paste hasil AI format <code>CARI:</code> dan <code>GANTI DENGAN:</code>. Bisa banyak blok sekaligus, pisah dengan <code>---</code>.</div>
-
     <div class="br-card">
       <textarea id="navBatchInput" class="br-textarea" placeholder="Paste di sini — contoh:
-
 CARI:
 <div class=&quot;old&quot;>
 
@@ -409,11 +379,9 @@ teks baru"></textarea>
         <button class="br-btn primary" id="navBatchApplyBtn" type="button" title="Terapkan">⚡ Terapkan</button>
         <button class="br-btn icon-only" id="navBatchClearBtn" type="button" title="Hapus">🗑</button>
       </div>
-
       <div class="br-status empty" id="navBatchStatus">—</div>
       <div class="br-detail" id="navBatchDetail"></div>
     </div>
-
     <div class="br-help">
       <b>Tips:</b> Format wajib AI —<br>
       • Tiap blok: <code>CARI:</code> → isi, lalu <code>GANTI DENGAN:</code> → isi<br>
@@ -421,7 +389,6 @@ teks baru"></textarea>
       • Cek dulu → Terapkan
     </div>
   </section>
-
 <section class="tab-panel" id="panel-github" hidden>
   <div class="section-label">GitHub Token</div>
   <div class="gh-card">
@@ -437,7 +404,6 @@ teks baru"></textarea>
       <button class="gh-btn gh-danger" id="ghClearTokenBtn" type="button">Hapus</button>
     </div>
   </div>
-
   <div class="section-label" style="margin-top:12px;">GitHub Sync</div>
   <div class="gh-card">
     <div class="gh-head">
@@ -462,7 +428,6 @@ teks baru"></textarea>
     <div class="gh-summary" id="ghTargetSummary">Target: belum diatur</div>
   </div>
 </section><section class="tab-panel" id="panel-tools" hidden>
-
     <div class="section-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="16 18 22 12 16 6"></polyline>
@@ -470,7 +435,6 @@ teks baru"></textarea>
       </svg>
       Kotak Kode — Alat
     </div>
-
     <div class="code-wrap">
       <div class="code-header">
         <div class="code-title">
@@ -487,14 +451,12 @@ teks baru"></textarea>
       </div>
       <textarea id="toolsCodeArea" placeholder="Paste kode HTML di sini, atau tap Ambil untuk memuat dari editor utama..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
     </div>
-
     <div class="section-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
       </svg>
       Alat Analisis
     </div>
-
     <div class="tools-grid">
       <button class="tool-btn accent" id="autoLintBtn" type="button">
         <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
@@ -521,11 +483,9 @@ teks baru"></textarea>
         <span class="tool-label">Reset</span>
       </button>
     </div>
-
     <div class="analysis-box" id="analysisBox">
       <div class="analysis-empty">Hasil analisis akan muncul di sini.<br>Tap <b>AutoLint</b> untuk memulai.</div>
     </div>
-
   </section>
 
   <!-- ============ LOG ============ -->
@@ -621,7 +581,6 @@ teks baru"></textarea>
       </svg>
       Riwayat Aktivitas
     </div>
-
     <div class="log-header">
       <div class="log-header-left">📋 Log Aktivitas</div>
       <div class="log-actions">
@@ -1054,9 +1013,16 @@ teks baru"></textarea>
 
 <script id="spjs" src="js/ai-provider.js"></script>
 
+
 <script id="symjs" src="js/layout.js"></script>
 <script id="ai2" src="js/ai-tools.js"></script>
+
+
+
 <script id="aiDrJs" src="js/ai-chat.js"></script>
+
+
+
 <script id="secret" src="js/secret-guard.js"></script>
 </body>
 </html>
