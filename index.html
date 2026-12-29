@@ -8033,7 +8033,7 @@ new MutationObserver(place).observe(b,{attributes:true,attributeFilter:['class']
 #aiPane>div{width:min(100%,640px);max-height:85%;display:flex;flex-direction:column;gap:6px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:var(--panel);color:var(--text);border-top:4px solid var(--accent)}
 #hpProgressOverlay{align-items:flex-end!important;background:#000a!important;padding:0 14px 12vh!important}
 #hpProgressOverlay[hidden]{display:none!important}
-#hpProgressOverlay .hp-prog-card{position:relative;width:min(100%,560px)!important;background:#000!important;color:#fff!important;border:4px solid #fff!important;border-radius:0!important;box-shadow:8px 8px 0 var(--accent)!important;transform:rotate(-1.5deg);padding:26px 18px 16px!important}
+#hpProgressOverlay .hp-prog-card{position:relative;width:min(100%,560px)!important;background:#000!important;color:#fff!important;border:4px solid #fff!important;border-radius:0!important;box-shadow:8px 8px 0 var(--accent)!important;transform:rotate(-1.5deg);overflow:visible!important;max-height:none!important;padding:26px 18px 16px!important}
 #hpProgressOverlay .hp-prog-card *{color:#fff}
 #hpProgressOverlay .hp-prog-title{position:absolute;top:-18px;left:10px;max-width:90%;background:#fff;color:#000!important;padding:4px 16px;font-weight:900;font-style:italic;transform:rotate(-3deg);border-bottom:4px solid var(--accent)}
 #hpProgressOverlay .hp-prog-bar{background:var(--accent)!important}
@@ -8152,5 +8152,412 @@ body #panel-repo>.pj-bar>:nth-child(odd):last-child,body #panel-github .gh-row:n
 body #panel-repo>.pj-bar{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 body #panel-repo>.pj-bar>*{grid-column:auto!important;padding:0 4px;white-space:nowrap}
 </style>
+<style id="aiDrCss">
+#aiDr{position:fixed;left:0;right:0;top:57px;bottom:55px;z-index:9600}
+#aiDr[hidden]{display:none!important}
+body.aiDrOpen.typing .app-header{display:flex!important}
+body.aiDrOpen.typing #nav{display:flex!important}
+#aiDrDim{position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(0,0,0,.62);padding:0;opacity:0;transition:opacity .22s ease!important;-webkit-tap-highlight-color:transparent;outline:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:default}
+#aiDr.on #aiDrDim{opacity:1}
+#aiDrBox{position:absolute;top:0;right:0;bottom:0;width:min(92%,430px);background:var(--bg);color:var(--text);border-left:1px solid var(--accent);box-shadow:-3px 0 12px rgba(0,0,0,.35);transform:translateX(calc(100% + 16px));transition:transform .24s cubic-bezier(.2,.9,.25,1)!important;will-change:transform;overflow:hidden}
+#aiDr.on #aiDrBox{transform:none}
+#aiDrBox.drag{transition:none!important}
+@media(min-width:900px),(orientation:landscape) and (min-width:560px){#aiDrBox{width:min(430px,45vw)}}
+#aiDrChat{height:100%;display:flex;flex-direction:column;min-height:0;background:repeating-linear-gradient(135deg,transparent 0 18px,color-mix(in srgb,var(--accent) 7%,transparent) 18px 20px)}
+#aiDrHead{flex:none;display:flex;align-items:flex-start;gap:8px;padding:10px 12px;background:var(--panel);border-bottom:4px solid var(--accent)}
+#aiDrHeadMain{flex:1;min-width:0}
+#aiDrTitle{font:italic 900 22px/1 var(--head);letter-spacing:.03em}
+#aiDrCtx{display:block;max-width:100%;margin-top:6px;border:0;background:#111;color:#fff;padding:4px 8px;font:700 11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:rotate(-1deg);text-align:left}
+.aiDrIcon{flex:none;min-width:40px;min-height:40px;border:3px solid #111;background:#fff;color:#111;font:italic 900 13px inherit;padding:4px 8px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+#aiDrClose{font-size:20px;line-height:1}
+#aiDrLog{flex:1;min-height:0;overflow:auto;padding:20px 12px 14px;display:flex;flex-direction:column;gap:20px;scroll-behavior:smooth}
+.aiDrRow{display:flex;animation:aiDrIn .18s ease-out}
+.aiDrRow.me{justify-content:flex-end}
+@keyframes aiDrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.aiDrWrap{position:relative;max-width:88%;filter:drop-shadow(5px 5px 0 var(--accent));transform:rotate(-.4deg)}
+.aiDrRow.me .aiDrWrap{filter:drop-shadow(-5px 5px 0 var(--accent));transform:rotate(.4deg)}
+.aiDrTag{position:absolute;top:-11px;left:8px;z-index:2;background:var(--accent);color:var(--on-accent);font:italic 900 10px/1 inherit;padding:4px 8px;transform:rotate(-3deg);box-shadow:2px 2px 0 #000}
+.aiDrRow.me .aiDrTag{left:auto;right:8px;background:#111;color:#fff;transform:rotate(2deg)}
+.aiDrBub{background:#111;color:#fff;padding:14px 12px 11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.aiDrRow.me .aiDrBub{background:#fff;color:#111}
+.aiDrRow.err .aiDrTag{background:var(--danger);color:#fff}
+.aiDrRow.ok .aiDrTag{background:var(--success);color:#fff}
+.aiDrTyping .aiDrBub{font-style:italic;font-weight:900;letter-spacing:.04em}
+.aiDrCard{margin-top:10px;background:#fff;color:#111;padding:9px;white-space:normal}
+.aiDrCard b{display:block;font-style:italic}
+.aiDrCard small{display:block;margin:3px 0 8px;font-family:var(--mono);word-break:break-all}
+.aiDrBtns{display:flex;flex-wrap:wrap;gap:7px}
+.aiDrBtn{min-height:40px;border:3px solid #111;background:#fff;color:#111;font:italic 900 13px inherit;padding:6px 10px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+.aiDrBtn.pri{background:var(--accent);color:var(--on-accent)}
+.aiDrBtn:disabled{opacity:.45}
+#aiDrChips{flex:none;display:flex;gap:7px;overflow-x:auto;padding:8px 10px 2px;scrollbar-width:none}
+#aiDrChips::-webkit-scrollbar{display:none}
+.aiDrChip{flex:none;min-height:36px;border:2px solid #111;background:#111;color:#fff;font:italic 800 12px inherit;padding:5px 10px;transform:skewX(-6deg)}
+.aiDrChip:disabled{opacity:.45}
+#aiDrFoot{flex:none;display:grid;gap:7px;padding:8px 10px 9px;background:var(--panel);border-top:3px solid var(--accent)}
+#aiDrMode{display:grid;grid-template-columns:1fr 1fr}
+#aiDrMode button{min-height:38px;border:3px solid #111;background:#fff;color:#111;font:italic 900 13px inherit}
+#aiDrMode button.on{background:var(--accent);color:var(--on-accent)}
+#aiDrInRow{display:flex;gap:7px;align-items:flex-end}
+#aiDrIn{flex:1;min-width:0;min-height:46px;max-height:120px;resize:none;box-sizing:border-box;padding:11px;border:2px solid var(--border);background:var(--bg);color:var(--text);font:inherit;line-height:1.35}
+#aiDrIn:focus{outline:3px solid var(--accent);outline-offset:-3px}
+#aiDrSend{flex:none;min-width:76px;min-height:46px;border:3px solid #111;background:var(--accent);color:var(--on-accent);font:italic 900 14px inherit;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+#aiDrSend:disabled{opacity:.45}
+#aiDrReview{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;padding:12px 14px 14px;background:linear-gradient(135deg,transparent 0 42px,rgba(0,0,0,.16) 42px 54px,transparent 54px),var(--accent);color:var(--on-accent);transform:translateX(calc(100% + 16px));transition:transform .24s cubic-bezier(.2,.9,.25,1)!important;will-change:transform}
+#aiDrReview[hidden]{display:none!important}
+#aiDrReview.on{transform:none}
+#aiDrRevHead{flex:none;display:flex;align-items:center;gap:10px}
+#aiDrBack{flex:none;min-height:42px;border:3px solid #111;background:#111;color:#fff;font:italic 900 13px inherit;padding:6px 10px}
+#aiDrRevTitle{font:italic 900 32px/1 var(--head);letter-spacing:.02em;transform:rotate(-1.5deg);text-shadow:3px 3px 0 rgba(0,0,0,.35)}
+#aiDrRevMeta{flex:none;align-self:flex-start;max-width:100%;margin:14px 0 9px;background:#111;color:#fff;padding:5px 9px;font:700 11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:rotate(-1deg)}
+#aiDrRevWhy{flex:none;max-height:18dvh;overflow:auto;background:#fff;color:#111;border:3px solid #111;box-shadow:5px 5px 0 rgba(0,0,0,.4);padding:10px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#aiDrRevWarn{flex:none;margin-top:9px;background:#111;color:var(--warn);padding:8px 10px;font:italic 900 12px inherit}
+#aiDrRevWarn[hidden]{display:none!important}
+#aiDrDiff{flex:1;min-height:80px;overflow:auto;margin:11px 0;background:#0c0a0a;color:#f7f3ee;border:4px solid #111;box-shadow:6px 6px 0 rgba(0,0,0,.4);padding:10px;font:11.5px/1.55 var(--mono);white-space:pre}
+#aiDrDiff span{display:block;min-height:1.55em}
+#aiDrDiff .add{color:#7dffb0;background:rgba(31,158,75,.16)}
+#aiDrDiff .del{color:#ff9a9a;background:rgba(224,20,28,.18)}
+#aiDrDiff .ctx{opacity:.72}
+#aiDrDiff .fold{color:#ffd60a;font-style:italic;opacity:.9}
+#aiDrRevBtns{flex:none;display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+#aiDrCancel,#aiDrApply{min-height:56px;border:4px solid #111;font:italic 900 16px inherit;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+#aiDrCancel{background:#111;color:#fff}
+#aiDrApply{background:#fff;color:#111;box-shadow:5px 5px 0 rgba(0,0,0,.45)}
+@media(prefers-reduced-motion:reduce){#aiDrBox,#aiDrReview,.aiDrRow{transition:none;animation:none}}
+</style>
+<script id="aiDrJs">
+(function(){
+var $=function(i){return document.getElementById(i)};
+var code=$('codeArea'),mode='ask',busy=false,open=false,reviewOpen=false,hist=0,suppress=0,msgs=[],job=null,last=null,scope='auto',errs=[];
+var F=String.fromCharCode(96,96,96);
+var root=document.createElement('div');root.id='aiDr';root.hidden=true;
+root.innerHTML='<div id="aiDrDim" aria-hidden="true"></div>'
++'<aside id="aiDrBox" role="dialog" aria-label="Chat AI"><div id="aiDrChat">'
++'<header id="aiDrHead"><div id="aiDrHeadMain"><div id="aiDrTitle">★ AI</div><button id="aiDrCtx" type="button"></button></div>'
++'<button class="aiDrIcon" id="aiDrClear" type="button" title="Bersihkan chat">Bersih</button><button class="aiDrIcon" id="aiDrClose" type="button" aria-label="Tutup">×</button></header>'
++'<div id="aiDrLog"></div>'
++'<div id="aiDrChips"><button class="aiDrChip" data-q="jelaskan" type="button">Jelaskan</button><button class="aiDrChip" data-q="bug" type="button">Cari bug</button><button class="aiDrChip" data-q="rapikan" type="button">Rapikan</button><button class="aiDrChip" data-q="error" type="button">Error preview</button></div>'
++'<div id="aiDrFoot"><div id="aiDrMode"><button data-m="ask" type="button">Tanya</button><button data-m="edit" type="button">Perbaiki</button></div>'
++'<div id="aiDrInRow"><textarea id="aiDrIn" rows="1" placeholder="Tanya soal file ini..."></textarea><button id="aiDrSend" type="button">Kirim</button></div></div>'
++'</div>'
++'<div id="aiDrReview" hidden><div id="aiDrRevHead"><button id="aiDrBack" type="button">← Kembali</button><div id="aiDrRevTitle">CEK DULU!</div></div>'
++'<div id="aiDrRevMeta"></div><div id="aiDrRevWhy"></div><div id="aiDrRevWarn" hidden>★ Perubahan besar, cek diff dulu sebelum terapkan.</div><pre id="aiDrDiff"></pre>'
++'<div id="aiDrRevBtns"><button id="aiDrCancel" type="button">Batal</button><button id="aiDrApply" type="button">TERAPKAN ★</button></div></div>'
++'</aside>';
+document.body.appendChild(root);
+var box=$('aiDrBox'),log=$('aiDrLog'),input=$('aiDrIn'),send=$('aiDrSend'),ctxBtn=$('aiDrCtx'),review=$('aiDrReview');
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function scrollLog(){requestAnimationFrame(function(){log.scrollTop=log.scrollHeight})}
+function bubble(who,text,cls,tag){
+ var row=el('div','aiDrRow '+(who==='me'?'me ':'')+(cls||''));
+ var wrap=el('div','aiDrWrap'),tg=el('span','aiDrTag',tag||(who==='me'?'KAMU':'AI ★')),bub=el('div','aiDrBub',text||'');
+ wrap.append(tg,bub);row.appendChild(wrap);log.appendChild(row);scrollLog();return bub;
+}
+function addCard(bub,title,meta,btns){
+ var card=el('div','aiDrCard'),row=el('div','aiDrBtns'),made=[];
+ card.append(el('b','',title),el('small','',meta));
+ btns.forEach(function(b){var x=el('button','aiDrBtn'+(b.pri?' pri':''),b.label);x.type='button';x.onclick=function(){b.fn(x)};row.appendChild(x);made.push(x)});
+ card.appendChild(row);bub.appendChild(card);scrollLog();return made;
+}
+function ctxInfo(){
+ var key=window.__hpCur?__hpCur():'',name=key?key.split('/').slice(1).join('/')||key:'Editor';
+ var a=code.selectionStart||0,z=code.selectionEnd||0,has=a!==z;
+ var useSel=has&&scope!=='file';
+ if(!useSel){a=0;z=code.value.length}
+ var text=code.value.slice(a,z),lines=text?text.split('\n').length:0;
+ return{key:key,name:name,a:a,z:z,hasSel:has,useSel:useSel,text:text,label:name+' • '+(useSel?'Seleksi '+lines+' baris':'File utuh')};
+}
+function updateCtx(){var i=ctxInfo();ctxBtn.textContent=i.label;ctxBtn.title=i.hasSel?'Tap untuk ganti cakupan':'Cakupan AI'}
+function setMode(m){
+ mode=m;
+ [].forEach.call(document.querySelectorAll('#aiDrMode button'),function(b){b.classList.toggle('on',b.dataset.m===m)});
+ input.placeholder=m==='edit'?'Perintahkan perbaikan...':'Tanya soal file ini...';
+ send.textContent=m==='edit'?'Perbaiki':'Kirim';
+}
+ctxBtn.onclick=function(){var i=ctxInfo();if(!i.hasSel)return;scope=i.useSel?'file':'sel';updateCtx()};
+[].forEach.call(document.querySelectorAll('#aiDrMode button'),function(b){b.onclick=function(){setMode(b.dataset.m);input.focus()}});
+setMode('ask');updateCtx();
+function welcome(){if(!log.children.length)bubble('ai','Mau tanya atau perbaiki file apa? Pilih mode di bawah, lalu tulis perintahmu.')}
+function pushHist(level){try{history.pushState({hpAi:level},'')}catch(e){}hist=level}
+function fitDrawer(){
+ var head=document.querySelector('.app-header'),nav=$('nav');
+ var top=head?head.getBoundingClientRect().bottom:0;
+ var nr=nav?nav.getBoundingClientRect():null;
+ var bottom=nr&&nr.width>window.innerWidth/2?Math.max(0,window.innerHeight-nr.top):0;
+ root.style.top=Math.max(0,top)+'px';
+ root.style.bottom=bottom+'px';
+}
+function openDrawer(){
+ if(open)return;
+ if(document.body.classList.contains('drawer')&&window.__hpGo)__hpGo('home');
+ document.body.classList.add('aiDrOpen');
+ box.style.transform='';
+ open=true;fitDrawer();root.hidden=false;updateCtx();welcome();
+ void root.offsetWidth;root.classList.add('on');
+ pushHist(1);
+ if(!reviewOpen)setTimeout(function(){if(open&&!reviewOpen)input.focus()},260);
+}
+function closeReviewUI(){reviewOpen=false;review.classList.remove('on');setTimeout(function(){if(!reviewOpen)review.hidden=true},280)}
+function closeDrawerUI(){
+ open=false;root.classList.remove('on');input.blur();
+ document.body.classList.remove('typing','aiDrOpen');
+ setTimeout(function(){if(!open)root.hidden=true},280);
+}
+window.addEventListener('resize',function(){if(open)fitDrawer()});
+if(window.visualViewport)visualViewport.addEventListener('resize',function(){if(open)fitDrawer()});
+function closeReview(){
+ if(!reviewOpen)return;closeReviewUI();
+ if(hist===2){hist=1;suppress++;try{history.back()}catch(e){}}
+}
+function closeDrawer(){
+ if(!open)return;
+ if(reviewOpen)closeReviewUI();
+ closeDrawerUI();
+ if(hist>0){var h=hist;hist=0;suppress++;try{history.go(-h)}catch(e){}}
+}
+window.addEventListener('popstate',function(){
+ if(suppress>0){suppress--;return}
+ if(reviewOpen){closeReviewUI();hist=1;return}
+ if(open){closeDrawerUI();hist=0}
+});
+$('aiDrDim').onclick=closeDrawer;
+$('aiDrClose').onclick=closeDrawer;
+$('aiDrBack').onclick=closeReview;
+$('aiDrCancel').onclick=closeReview;
+$('aiDrClear').onclick=function(){
+ if(busy)return;log.innerHTML='';msgs=[];job=null;welcome();updateCtx();
+};
+new MutationObserver(function(){
+ if(open&&document.body.classList.contains('drawer'))closeDrawer();
+}).observe(document.body,{attributes:true,attributeFilter:['class']});
+function grow(){input.style.height='auto';input.style.height=Math.min(120,input.scrollHeight)+'px'}
+input.addEventListener('input',grow);
+input.addEventListener('keydown',function(e){
+ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();send.click()}
+});
+var dragX=null;
+box.addEventListener('pointerdown',function(e){
+ var r=box.getBoundingClientRect();
+ if(reviewOpen||e.clientX-r.left>28||e.target.closest('button,textarea,pre'))return;
+ dragX=e.clientX;box.classList.add('drag');box.setPointerCapture(e.pointerId);
+});
+box.addEventListener('pointermove',function(e){
+ if(dragX==null)return;var dx=Math.max(0,e.clientX-dragX);box.style.transform='translateX('+dx+'px)';
+});
+function endDrag(e){
+ if(dragX==null)return;var dx=e.clientX-dragX;dragX=null;box.classList.remove('drag');
+ if(dx>70){
+  box.style.transform='translateX(calc(100% + 16px))';
+  closeDrawer();
+  setTimeout(function(){box.style.transform=''},320);
+ }else box.style.transform='';
+}
+box.addEventListener('pointerup',endDrag);
+box.addEventListener('pointercancel',endDrag);
+function diffOps(aText,bText){
+ var a=aText.split('\n'),b=bText.split('\n'),out=[];
+ function range(ai,aj,bi,bj){
+  while(ai<aj&&bi<bj&&a[ai]===b[bi]){out.push({t:' ',x:a[ai]});ai++;bi++}
+  var ae=aj,be=bj;
+  while(ae>ai&&be>bi&&a[ae-1]===b[be-1]){ae--;be--}
+  if(ai>=ae&&bi>=be){}
+  else if(ai>=ae){for(var j=bi;j<be;j++)out.push({t:'+',x:b[j]})}
+  else if(bi>=be){for(var i=ai;i<ae;i++)out.push({t:'-',x:a[i]})}
+  else{
+   var ma=Object.create(null),mb=Object.create(null),i2,j2;
+   for(i2=ai;i2<ae;i2++){var x=a[i2];if(x.trim().length>=4){if(ma[x])ma[x].push(i2);else ma[x]=[i2]}}
+   for(j2=bi;j2<be;j2++){var y=b[j2];if(y.trim().length>=4){if(mb[y])mb[y].push(j2);else mb[y]=[j2]}}
+   var best=null,bestScore=1e18,midA=(ai+ae)/2,midB=(bi+be)/2;
+   Object.keys(ma).forEach(function(k){
+    if(ma[k].length===1&&mb[k]&&mb[k].length===1){
+     var s=Math.abs(ma[k][0]-midA)+Math.abs(mb[k][0]-midB);
+     if(s<bestScore){bestScore=s;best=[ma[k][0],mb[k][0]]}
+    }
+   });
+   if(!best){
+    for(i2=ai;i2<ae;i2++)out.push({t:'-',x:a[i2]});
+    for(j2=bi;j2<be;j2++)out.push({t:'+',x:b[j2]});
+   }else{
+    range(ai,best[0],bi,best[1]);
+    out.push({t:' ',x:a[best[0]]});
+    range(best[0]+1,ae,best[1]+1,be);
+   }
+  }
+  for(var k=ae;k<aj;k++)out.push({t:' ',x:a[k]});
+ }
+ range(0,a.length,0,b.length);
+ return out;
+}
+function diffStats(ops){
+ var add=0,del=0,line=0,first=-1;
+ ops.forEach(function(o){
+  if(o.t==='+'){add++;if(first<0)first=line;line++}
+  else if(o.t==='-'){del++;if(first<0)first=line}
+  else line++;
+ });
+ return{add:add,del:del,first:first<0?0:first};
+}
+function renderDiff(ops){
+ var pre=$('aiDrDiff');pre.innerHTML='';
+ function line(cls,text){pre.appendChild(el('span',cls,text))}
+ for(var i=0;i<ops.length;){
+  if(pre.children.length>1800){line('fold','  ... diff terlalu panjang, sisanya tidak ditampilkan di sini ...');break}
+  if(ops[i].t!==' '){line(ops[i].t==='+'?'add':'del',ops[i].t+' '+ops[i].x);i++;continue}
+  var j=i;while(j<ops.length&&ops[j].t===' ')j++;
+  var n=j-i;
+  if(n<=7){for(var k=i;k<j;k++)line('ctx','  '+ops[k].x)}
+  else{
+   for(var a=i;a<i+3;a++)line('ctx','  '+ops[a].x);
+   line('fold','  ... '+(n-6)+' baris sama ...');
+   for(var b=j-3;b<j;b++)line('ctx','  '+ops[b].x);
+  }
+  i=j;
+ }
+ pre.scrollTop=0;
+}
+function openReview(j){
+ if(!j)return;job=j;
+ $('aiDrRevMeta').textContent=j.label+' • +'+j.stats.add+' -'+j.stats.del;
+ $('aiDrRevWhy').textContent=j.why;
+ $('aiDrRevWarn').hidden=!(j.stats.add+j.stats.del>100||j.ratio>.3);
+ renderDiff(j.ops);
+ review.hidden=false;reviewOpen=true;
+ void review.offsetWidth;review.classList.add('on');
+ if(open&&hist===1)pushHist(2);
+}
+function setCode(v){code.value=v;code.dispatchEvent(new Event('input',{bubbles:true}))}
+function gotoJob(j){
+ closeDrawer();if(window.__hpGo)__hpGo('home');
+ setTimeout(function(){
+  var lines=code.value.split('\n'),off=0;
+  for(var i=0;i<Math.min(j.line,lines.length);i++)off+=lines[i].length+1;
+  var lh=parseFloat(getComputedStyle(code).lineHeight)||18;
+  code.focus();code.scrollTop=Math.max(0,(j.line-3)*lh);
+  try{code.setSelectionRange(off,off)}catch(e){}
+ },280);
+}
+function undoJob(j,btn){
+ if(!last||last!==j||(window.__hpCur&&__hpCur()!==j.key)||code.value!==j.next){
+  bubble('ai','Perubahan itu sudah tidak bisa dibatalkan otomatis. Pakai Riwayat versi lokal di Lainnya.','err','GAGAL');return;
+ }
+ if(window.__hpSnap)__hpSnap();
+ setCode(j.all);last=null;j.undone=true;
+ if(btn){btn.disabled=true;btn.textContent='Sudah di-undo'}
+ bubble('ai','Perubahan AI dibatalkan. Kode balik seperti sebelum diterapkan.','ok','BERHASIL');
+ updateCtx();
+}
+function applyJob(){
+ var j=job;if(!j||j.applied)return;
+ if(code.readOnly){
+  closeReview();bubble('ai','Editor lagi terkunci. Aktifkan Edit dulu, lalu buka lagi usulannya.','err','GAGAL');return;
+ }
+ if((window.__hpCur&&__hpCur()!==j.key)||code.value!==j.all){
+  closeReview();bubble('ai','File sudah berubah sejak usulan dibuat, jadi tidak aku terapkan. Minta ulang ke AI ya.','err','GAGAL');return;
+ }
+ if(window.__hpSnap)__hpSnap();
+ setCode(j.next);j.applied=true;last=j;
+ if(j.cardBtns)j.cardBtns.forEach(function(b){b.disabled=true});
+ closeReview();updateCtx();
+ var bub=bubble('ai','Sudah diterapkan ke '+j.name+' (+'+j.stats.add+' -'+j.stats.del+').','ok','BERHASIL ✓');
+ addCard(bub,'Perubahan aktif',j.label,[
+  {label:'Undo',fn:function(btn){undoJob(j,btn)}},
+  {label:'Lihat kode',pri:true,fn:function(){gotoJob(j)}}
+ ]);
+ msgs.push({role:'assistant',text:'Perubahan diterapkan ke '+j.name});
+}
+$('aiDrApply').onclick=applyJob;
+function revisi(){
+ closeReview();setMode('edit');input.value='Revisi usulan tadi: ';grow();input.focus();
+}
+function setBusy(v){
+ busy=v;send.disabled=v;
+ [].forEach.call(document.querySelectorAll('.aiDrChip'),function(b){b.disabled=v});
+}
+async function run(task,edit,retry,manual){
+ if(busy||!task.trim())return;
+ var cfg=window.__hpAIApi?__hpAIApi.cfg():null;
+ function fail(text){
+  bubble('ai',text,'err','GAGAL');
+  if(manual){input.value=task;grow()}
+ }
+ if(!cfg||!cfg.key||!cfg.model){fail('Atur API key dan model di Setelan dulu.');return}
+ var info=ctxInfo();updateCtx();
+ if(edit&&code.readOnly){fail('Editor lagi terkunci. Aktifkan Edit dulu sebelum minta perbaikan.');return}
+ if(edit&&info.text.length>60000){fail('Kodenya terlalu panjang buat diubah sekaligus. Seleksi bagian yang mau diubah dulu, lalu buka AI lagi.');return}
+ if(!retry){bubble('me',task);msgs.push({role:'user',text:task.slice(0,1000)})}
+ var typing=bubble('ai','Berpikir ★ ★ ★','aiDrTyping');
+ setBusy(true);
+ try{
+  var prev=msgs.slice(0,-1).slice(-6).map(function(m){return(m.role==='user'?'Kamu: ':'AI: ')+m.text}).join('\n');
+  var prompt=(prev?'Riwayat singkat:\n'+prev+'\n\n':'')
+   +'File aktif: '+info.name+'\nCakupan: '+(info.useSel?'seleksi kode':'file utuh')+'\nPerintah: '+task+'\n\n';
+  if(edit){
+   prompt+='Balas dengan format persis:\nPENJELASAN: alasan singkat 1-2 kalimat\n'+F+'\nPENGGANTI UTUH untuk kode di bawah, tanpa mengubah bagian lain\n'+F
+    +'\nPertahankan indentasi dan gaya kode. Jangan potong kode. Jangan tambah penjelasan sesudah blok kode.\n\nKode:\n'+info.text;
+  }else{
+   prompt+='Jawab singkat dalam bahasa Indonesia. Jangan mengaku sudah mengubah file. Contoh kode seperlunya saja.\n\nKode:\n'+info.text.slice(0,60000);
+  }
+  var ans=await __hpAIApi.ask(cfg,prompt);
+  typing.parentNode.parentNode.remove();
+  if(!edit){
+   bubble('ai',ans||'AI tidak memberi jawaban.');
+   msgs.push({role:'assistant',text:String(ans||'').slice(0,1000)});return;
+  }
+  var m=String(ans||'').match(new RegExp(F+'[^\\n]*\\n([\\s\\S]*)\\n'+F));
+  if(!m){
+   bubble('ai',(ans||'AI tidak memberi usulan kode.')+'\n\nBelum ada kode yang bisa diterapkan dari jawaban itu.','err','GAGAL');
+   msgs.push({role:'assistant',text:String(ans||'').slice(0,1000)});return;
+  }
+  var repl=m[1],why=String(ans).slice(0,m.index).replace(/^\s*PENJELASAN\s*:\s*/i,'').trim();
+  if(!repl.trim()){bubble('ai','Usulan kodenya kosong, jadi tidak aku terapkan.','err','GAGAL');return}
+  if(repl===info.text){bubble('ai',why||'AI tidak mengubah apa-apa dari kode yang sekarang.');return}
+  var ops=diffOps(info.text,repl),stats=diffStats(ops);
+  var baseLine=code.value.slice(0,info.a).split('\n').length-1;
+  var j={key:info.key,name:info.name,label:info.label,all:code.value,next:code.value.slice(0,info.a)+repl+code.value.slice(info.z),
+   why:why||'Perbaikan sesuai perintahmu.',ops:ops,stats:stats,line:baseLine+stats.first,
+   ratio:(stats.add+stats.del)/Math.max(1,info.text.split('\n').length),applied:false,cardBtns:null};
+  job=j;
+  var bub=bubble('ai',j.why);
+  j.cardBtns=addCard(bub,'Usulan perubahan',j.label+' • +'+stats.add+' -'+stats.del,[
+   {label:'Cek & terapkan',pri:true,fn:function(){if(!j.applied)openReview(j)}},
+   {label:'Minta revisi',fn:function(){revisi()}}
+  ]);
+  msgs.push({role:'assistant',text:j.why.slice(0,1000)});
+  if(open)openReview(j);
+ }catch(err){
+  if(typing.parentNode&&typing.parentNode.parentNode)typing.parentNode.parentNode.remove();
+  var eb=bubble('ai','Gagal: '+((err&&err.message)||err||'tidak diketahui'),'err','GAGAL');
+  addCard(eb,'Coba lagi?','Perintah yang sama akan dikirim ulang.',[
+   {label:'Coba lagi',pri:true,fn:function(){run(task,edit,true)}}
+  ]);
+ }finally{setBusy(false);scrollLog()}
+}
+send.onclick=function(){
+ var task=input.value.trim();if(!task||busy)return;
+ input.value='';grow();run(task,mode==='edit',false,true);
+};
+[].forEach.call(document.querySelectorAll('.aiDrChip'),function(b){
+ b.onclick=function(){
+  var q=b.dataset.q;
+  if(q==='jelaskan'){setMode('ask');run('Jelaskan kode ini singkat dalam bahasa Indonesia.',false)}
+  else if(q==='bug'){setMode('edit');run('Cari dan perbaiki bug pada kode ini.',true)}
+  else if(q==='rapikan'){setMode('edit');run('Rapikan format kode ini tanpa mengubah perilaku.',true)}
+  else if(q==='error'){
+   if(!errs.length){bubble('ai','Belum ada error dari preview. Jalankan preview dulu, lalu balik ke sini.');return}
+   setMode('edit');run('Perbaiki error preview ini:\n'+errs.join('\n'),true);
+  }
+ };
+});
+window.addEventListener('message',function(e){
+ var d=e.data;
+ if(d&&d.__hpConsole&&d.level==='error'){
+  errs.push(JSON.stringify(d.args||d.message||d.msg||d).slice(0,500));errs=errs.slice(-5);
+ }
+});
+var refresh=$('refreshBtn');
+if(refresh)refresh.addEventListener('click',function(){errs=[]});
+window.__hpAI=openDrawer;
+})();
+</script>
 </body>
 </html>
